@@ -42,6 +42,8 @@ use url::Url;
 use crate::model::Track;
 use crate::transfer::{VARIANTS, norm};
 
+pub mod bandcamp;
+
 const VAULT: &str = "sources";
 /// How long all sources together may take before playback goes on without them.
 const BUDGET: Duration = Duration::from_secs(8);
@@ -294,7 +296,9 @@ pub fn save(data_dir: &Path, list: &[UserSource]) -> anyhow::Result<()> {
 }
 
 fn read(data_dir: &Path) -> Vec<UserSource> {
-    let Some(bytes) = crate::vault::get(VAULT, data_dir) else { return Vec::new() };
+    // Until a list is saved, Bandcamp's. Not in tests, which share the list in use and
+    // never ask the internet.
+    let Some(bytes) = crate::vault::get(VAULT, data_dir) else { return if cfg!(test) { Vec::new() } else { vec![bandcamp::source()] } };
     serde_json::from_slice(&bytes).unwrap_or_else(|_| {
         log::warn!("sources: the saved list can't be read, starting with none");
         Vec::new()
@@ -574,25 +578,31 @@ async fn json(url: Url, from_local: bool, wait: Duration) -> Result<Value, Fail>
     let answer = async {
         let mut headers = HeaderMap::new();
         headers.insert(reqwest::header::ACCEPT, reqwest::header::HeaderValue::from_static("application/json"));
-        let mut resp = fetch(url, from_local, &headers).await?;
-        match resp.status().as_u16() {
-            401 | 403 => return Err(Fail::Declined),
-            429 | 500..=599 => return Err(Fail::Busy),
-            _ => {}
-        }
-        if !resp.status().is_success() || resp.content_length().is_some_and(|n| n > BODY_CAP as u64) {
-            return Err(Fail::Unusable);
-        }
-        let mut body = Vec::new();
-        while let Some(chunk) = resp.chunk().await.map_err(|_| Fail::Unreachable)? {
-            if body.len() + chunk.len() > BODY_CAP {
-                return Err(Fail::Unusable);
-            }
-            body.extend_from_slice(&chunk);
-        }
+        let body = body(fetch(url, from_local, &headers).await?).await?;
         serde_json::from_slice(&body).map_err(|_| Fail::Unusable)
     };
     tokio::time::timeout(wait, answer).await.unwrap_or(Err(Fail::Slow))
+}
+
+/// What a source answered, read up to `BODY_CAP` and no further, unless its status says
+/// it's no answer.
+async fn body(mut resp: reqwest::Response) -> Result<Vec<u8>, Fail> {
+    match resp.status().as_u16() {
+        401 | 403 => return Err(Fail::Declined),
+        429 | 500..=599 => return Err(Fail::Busy),
+        _ => {}
+    }
+    if !resp.status().is_success() || resp.content_length().is_some_and(|n| n > BODY_CAP as u64) {
+        return Err(Fail::Unusable);
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(|_| Fail::Unreachable)? {
+        if body.len() + chunk.len() > BODY_CAP {
+            return Err(Fail::Unusable);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
 }
 
 // ---- what a source says ----
@@ -1343,6 +1353,9 @@ fn keep<T>(map: &mut HashMap<String, (Instant, T)>, key: &str, until: Instant, v
 }
 
 async fn manifest(state: &State, base: &Url, local: bool, wait: Duration) -> Result<Manifest, Fail> {
+    if bandcamp::is(base) {
+        return Ok(bandcamp::manifest());
+    }
     if let Some(m) = fresh(&state.inner().manifests, base.as_str()) {
         return Ok(m);
     }
@@ -1366,6 +1379,9 @@ fn along(m: &Manifest) -> Vec<(&str, &str)> {
 /// One search of a source, as every one is made: the title and the artist (if it isn't by
 /// the title alone), and what goes along (`along`).
 async fn search(base: &Url, local: bool, m: &Manifest, title: &str, artist: &str, wait: Duration) -> Result<Value, Fail> {
+    if bandcamp::is(base) {
+        return bandcamp::search(title, artist, wait).await;
+    }
     let q = format!("{title} {artist}");
     let mut query = vec![("q", q.trim()), ("title", title)];
     if !artist.is_empty() {
@@ -1446,7 +1462,8 @@ async fn ask(state: &State, s: &UserSource, want: &Want<'_>, purpose: Purpose, i
                 // "." and ".." wouldn't stay a segment of their own.
                 (None, None) if !m.stream || matches!(hit.id.as_str(), "." | "..") => continue,
                 (None, None) => {
-                    let v = match json(endpoint(&base, &["stream", &hit.id], &along(&m))?, local, REQUEST).await {
+                    let asked = if bandcamp::is(&base) { bandcamp::stream(&hit.id, REQUEST).await } else { json(endpoint(&base, &["stream", &hit.id], &along(&m))?, local, REQUEST).await };
+                    let v = match asked {
                         Ok(v) => {
                             heard.store(true, Ordering::Relaxed);
                             v
@@ -1783,8 +1800,11 @@ async fn check_in(state: &State, pasted: &str) -> Result<UserSource, AddError> {
         Fail::Refused | Fail::Unusable => AddError::NotAddOn,
     };
     let until = Instant::now() + ADDING;
-    let v = json(endpoint(&base, &["manifest.json"], &[]).map_err(|_| AddError::BadAddress)?, local, ADDING).await.map_err(why)?;
-    let m = parse_manifest(&v)?;
+    let m = if bandcamp::is(&base) {
+        bandcamp::manifest()
+    } else {
+        parse_manifest(&json(endpoint(&base, &["manifest.json"], &[]).map_err(|_| AddError::BadAddress)?, local, ADDING).await.map_err(why)?)?
+    };
     // One that describes itself and then answers no search would leave every song to
     // YouTube without a word: it's tried with one, in the time that's left of the wait.
     let v = search(&base, local, &m, TRIAL.0, TRIAL.1, until.saturating_duration_since(Instant::now())).await.map_err(why)?;

@@ -84,6 +84,9 @@ impl App {
         } else {
             a
         };
+        if super::bandcamp::youtube_only(&a) {
+            return;
+        }
         match a {
             // Clicking the song that's already playing pauses/resumes it, not restart it —
             // unless it's clicked in another list than the queue's, which plays it again from there.
@@ -159,7 +162,8 @@ impl App {
             }
             // Autoplay off: a song clicked plays on its own, with no similar songs after it
             // (#648). Its Radio button and Start radio still put a radio in the queue's place.
-            Action::Open(Target::Song(t)) if !self.autoplay => {
+            // A Bandcamp song has no radio to follow it: it plays on its own, as with autoplay off.
+            Action::Open(Target::Song(t)) if !self.autoplay || super::bandcamp::is(&t.id) => {
                 if self.playing_song().is(&t.id) {
                     return;
                 }

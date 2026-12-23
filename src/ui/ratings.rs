@@ -443,7 +443,8 @@ pub(super) fn rated_track(track: &Track) -> Track {
 pub(super) fn row(ui: &Ui, track: &Track, liked: bool, hovered: bool) -> (Option<SongRating>, bool, bool) {
     let (rating, icons, dim, added) = ui.data_mut(|d| {
         let rows = d.get_temp_mut_or_default::<Rows>(rows_id());
-        if !rows.enabled || track.id.is_empty() {
+        // Bandcamp's songs have no rating on YouTube Music to ask for.
+        if !rows.enabled || track.id.is_empty() || super::bandcamp::is(&track.id) {
             return (None, false, false, false);
         }
         let id = rating_id(track);

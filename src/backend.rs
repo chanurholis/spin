@@ -36,12 +36,18 @@ pub enum Req {
     /// Home feed, optionally filtered by a mood chip's params, and whether music videos are
     /// kept in (Show music videos on Home, as it is when asked).
     Home(Option<String>, bool),
+    /// One of Bandcamp's lists, from its start or from `next` (`Listed::next`).
+    Bandcamp { list: crate::sources::bandcamp::List, next: Option<String> },
     /// Home's next page, with the same switch.
     HomeMore(String, bool),
     MoreQuickPicks(String),
     Explore(Vec<String>),
     /// A Moods & genres category, by its browse params.
     Mood(String),
+    /// The turntable's crate: each of Explore's genres with the albums its page has.
+    Crate,
+    /// The turntable's search: albums, singles and EPs.
+    CrateSearch(String),
     Search(String),
     /// A search sent signed out even when signed in (the Spotify import's Search buttons).
     SearchSignedOut(String),
@@ -204,9 +210,12 @@ impl Req {
     fn name(&self) -> &'static str {
         match self {
             Req::Home(..) | Req::HomeMore(..) => crate::tr!("settings-home"),
+            Req::Bandcamp { .. } => "Bandcamp",
             Req::MoreQuickPicks(_) => crate::tr!("nav-quick-picks"),
             Req::Explore(_) => crate::tr!("nav-explore"),
             Req::Mood(_) => crate::tr!("nav-mood-genres"),
+            Req::Crate => crate::tr!("turntable"),
+            Req::CrateSearch(_) => crate::tr!("settings-search"),
             Req::Search(_) | Req::SearchSignedOut(_) | Req::SearchIn { .. } | Req::SearchMore { .. } => crate::tr!("settings-search"),
             Req::Suggest { .. } => crate::tr!("settings-search"),
             Req::ForgetSearch(_) => crate::tr!("nav-remove-recent-search"),
@@ -614,10 +623,16 @@ pub enum PlaylistChange {
 
 pub enum Resp {
     Home(ytm::HomePage),
+    /// `Req::Bandcamp`'s answer; `more`: the cards after the ones there already.
+    Bandcamp { list: crate::sources::bandcamp::List, listed: crate::sources::bandcamp::Listed, more: bool },
     HomeMore(ytm::HomePage),
     QuickPicksMore { seed: String, tracks: Vec<Track> },
     Explore(Explore),
     Mood(ytm::MoodPage),
+    /// `Req::Crate`'s answer: genres by name, each with its albums, singles and EPs.
+    Crate(Vec<(String, Vec<crate::model::Card>)>),
+    /// `Req::CrateSearch`'s answer.
+    CrateFound { query: String, cards: Vec<crate::model::Card> },
     Search(SearchResults),
     /// A search of your library or your uploads (`SearchResults::scope`).
     SearchIn(SearchResults),
@@ -1729,10 +1744,18 @@ impl Backend {
     }
 
     /// The name of what's asked to play, and its songs.
+    /// An album's page: YouTube Music's, or Bandcamp's for a release listed from there.
+    async fn album(&self, id: &str) -> anyhow::Result<Collection> {
+        match crate::sources::bandcamp::page(id) {
+            Some(_) => crate::sources::bandcamp::album(id).await,
+            None => ytm::album(&self.api, id).await,
+        }
+    }
+
     async fn tracks_of(&self, target: &Target, me: bool) -> anyhow::Result<(String, Vec<Track>)> {
         let api = &self.api;
         Ok(match target {
-            Target::Album(id) => ytm::album(api, id).await.map(|c| (c.title, c.tracks))?,
+            Target::Album(id) => self.album(id).await.map(|c| (c.title, c.tracks))?,
             Target::Playlist(id) => ytm::playlist(api, id, me, None).await.map(|c| (c.title, c.tracks))?,
             Target::Artist(id) => ytm::artist(api, id, false).await.map(|a| (a.name, a.top))?,
             Target::Song(t) => (t.title.clone(), vec![t.clone()]),
@@ -1788,6 +1811,10 @@ impl Backend {
         let res: anyhow::Result<Option<Resp>> = async {
             Ok(Some(match req {
                 Req::Home(params, videos) => Resp::Home(ytm::home(api, params.as_deref(), me, videos).await?),
+                Req::Bandcamp { list, next } => {
+                    let more = next.is_some();
+                    Resp::Bandcamp { listed: crate::sources::bandcamp::list(&list, next.as_deref()).await?, list, more }
+                }
                 Req::HomeMore(token, videos) => Resp::HomeMore(ytm::home_more(api, &token, me, videos).await?),
                 Req::MoreQuickPicks(seed) => {
                     let tracks = ytm::radio(api, &seed, None, me, 0).await?;
@@ -1795,6 +1822,8 @@ impl Backend {
                 }
                 Req::Explore(preferred_artists) => self.explore(&preferred_artists, me).await?,
                 Req::Mood(params) => Resp::Mood(ytm::mood(api, &params, me).await?),
+                Req::Crate => Resp::Crate(ytm::genre_albums(api, me).await?),
+                Req::CrateSearch(query) => Resp::CrateFound { cards: ytm::search_cards(api, &query, ytm::Filter::Albums, me).await?, query },
                 Req::Search(query) => self.search(query, me).await?,
                 Req::SearchSignedOut(query) => self.search(query, false).await?,
                 Req::SearchIn { query, scope } => Resp::SearchIn(search_in(ytm::search_in(api, &query, scope).await?, query, scope)),
@@ -1810,7 +1839,7 @@ impl Backend {
                     ytm::forget_search(api, &token).await?;
                     Resp::SearchForgotten
                 }
-                Req::Album { id, load } => Resp::Collection { load, c: ytm::album(api, &id).await?, more: false },
+                Req::Album { id, load } => Resp::Collection { load, c: self.album(&id).await?, more: false },
                 Req::Playlist { id, load, stream: false } => {
                     let c = load_new_playlist(&self.new_playlists, &id, std::time::Duration::from_millis(500), || ytm::playlist(api, &id, me, None)).await?;
                     Resp::Collection { load, c, more: false }
@@ -2028,6 +2057,8 @@ impl Backend {
                     });
                     Resp::Art { key, art }
                 }
+                // Bandcamp's songs have no radio on YouTube Music.
+                Req::Radio { seed, .. } if crate::sources::bandcamp::is_id(&seed) => return Ok(None),
                 Req::Radio { seed, song_of, smart, mix, ask } => {
                     // A music video's radio is music videos; its song's is songs, as from the
                     // song itself. The lookup is shared with its play's (one per video).
@@ -3461,7 +3492,13 @@ impl Backend {
     async fn open_from_sources(&self, video_id: &str, song: Option<&crate::sources::Song>, head_only: bool, cancel: ytdlp::Cancel<'_>) -> Option<Arc<Shared>> {
         use crate::sources;
         let song = song?;
-        let find = |skip: Skip| async move { sources::find_but(&song.title, &song.artists, song.duration, sources::Purpose::Play, skip, Some(video_id)).await };
+        // A song listed from Bandcamp plays from its own page there, not from a search.
+        let find = |skip: Skip| async move {
+            match sources::bandcamp::page(video_id) {
+                Some(_) => sources::bandcamp::found(video_id, skip).await,
+                None => sources::find_but(&song.title, &song.artists, song.duration, sources::Purpose::Play, skip, Some(video_id)).await,
+            }
+        };
         let (found, shared) = unless(cancel, sources_in_turn(&self.refusals, video_id, song, head_only, SOURCE_WAIT, find, sources::left)).await??;
         log::info!("stream {video_id}: {} bytes from the source \"{}\"", shared.total, found.source);
         Some(shared)
@@ -3695,7 +3732,7 @@ impl Backend {
     async fn queue_downloads(&self, target: Option<Target>, title: String, tracks: Option<Vec<Track>>, confirmed: bool, me: bool, kept: Option<KeptDownload>) -> anyhow::Result<Option<Resp>> {
         let (title, tracks) = match (tracks, &target) {
             (Some(tracks), _) => (title, tracks),
-            (None, Some(Target::Album(id))) => ytm::album(&self.api, id).await.map(|c| (c.title, c.tracks))?,
+            (None, Some(Target::Album(id))) => self.album(id).await.map(|c| (c.title, c.tracks))?,
             (None, Some(Target::Playlist(id))) => ytm::playlist(&self.api, id, me, None).await.map(|c| (c.title, c.tracks))?,
             (None, _) => anyhow::bail!("nothing to download"),
         };

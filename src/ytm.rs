@@ -137,6 +137,35 @@ fn parse_moods(v: &Value) -> Vec<MoodGroup> {
         .collect()
 }
 
+/// Moods & genres' genres (its last group; the first is moods) by name, each with the
+/// albums its page has: a genre's page has a shelf of them beside its playlists.
+pub async fn genre_albums(api: &Api, auth: bool) -> anyhow::Result<Vec<(String, Vec<Card>)>> {
+    let genres = moods(api, auth).await?.pop().map(|g| g.moods).unwrap_or_default();
+    // A few at a time: there are some thirty genres.
+    let mut pages = Vec::with_capacity(genres.len());
+    for few in genres.chunks(8) {
+        let asks: Vec<_> = few.iter().map(|g| mood(api, &g.params, auth)).collect();
+        pages.extend(futures_util::future::join_all(asks).await);
+    }
+    Ok(genres
+        .into_iter()
+        .zip(pages)
+        .filter_map(|(g, page)| {
+            let albums = albums_of(&page.ok()?);
+            (!albums.is_empty()).then_some((g.title, albums))
+        })
+        .collect())
+}
+
+/// A genre page's albums: its cards for albums (singles and EPs among them), not playlists.
+fn albums_of(page: &MoodPage) -> Vec<Card> {
+    let cards = page.shelves.iter().flat_map(|s| match &s.kind {
+        ShelfKind::Cards(cards) => cards.as_slice(),
+        _ => &[],
+    });
+    cards.filter(|c| matches!(c.target, Target::Album(_))).cloned().collect()
+}
+
 pub async fn mood(api: &Api, params: &str, auth: bool) -> anyhow::Result<MoodPage> {
     let v = api.call("browse", json!({ "browseId": "FEmusic_moods_and_genres_category", "params": params }), auth).await?;
     Ok(parse_mood(&v, params))
@@ -3912,10 +3941,13 @@ mod tests {
         let page = json!({"header": {"musicHeaderRenderer": {"title": {"runs": [{"text": "Chill"}]}}},
             "contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {"contents": [
                 {"musicCarouselShelfRenderer": {"header": {"musicCarouselShelfBasicHeaderRenderer": {"title": {"runs": [{"text": "Coffee shop blends"}]}}},
-                    "contents": [{"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "Mellow"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_x", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}}]}}
+                    "contents": [{"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "Mellow"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_x", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}},
+                        {"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "Blue Train"}]}, "subtitle": {"runs": [{"text": "Album"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "MPREb_x", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_ALBUM"}}}}}}]}}
             ]}}}}]}}});
         let m = super::parse_mood(&page, "p1");
         assert_eq!((m.title.as_str(), m.shelves.len(), m.shelves[0].title.as_str()), ("Chill", 1, "Coffee shop blends"));
+        // The turntable's crate takes its albums, not its playlists.
+        assert_eq!(super::albums_of(&m).iter().map(|c| c.title.as_str()).collect::<Vec<_>>(), ["Blue Train"]);
     }
 
     /// An `accountItem` as the account switcher lists it.

@@ -48,6 +48,8 @@ mod seek_wheel;
 mod shell;
 mod shuffle;
 mod sing;
+mod bandcamp;
+mod turntable;
 mod titlebar;
 mod volume_wheel;
 pub use titlebar::{custom as custom_titlebar, init as init_titlebar, inset as titlebar_inset, set_hwnd as set_titlebar_hwnd};
@@ -104,6 +106,10 @@ pub enum Page {
     Transfer,
     /// Listen together.
     Jam,
+    /// Bandcamp Radio's shows (on Bandcamp's side).
+    Radio,
+    /// Music played as records.
+    Turntable,
 }
 
 #[derive(Clone, Copy, PartialEq, Hash, Debug)]
@@ -834,6 +840,12 @@ pub struct App {
     hide_search_videos: bool,
     /// Show music videos and video shelves in the Home feed.
     home_videos: bool,
+    /// Bandcamp's side of the app is shown, not YouTube Music's (the source switch).
+    bandcamp: bool,
+    /// Bandcamp's lists, as they've come back.
+    bc: bandcamp::Lists,
+    /// The turntable page's deck: its record, platter, arm and pitch.
+    deck: turntable::Deck,
     /// Render Home music video cards in 16:9 widescreen instead of 1:1 square.
     home_video_widescreen: bool,
     /// Leave explicit songs out of lists and the queue.
@@ -1562,6 +1574,9 @@ impl App {
             clip_art: None,
             hide_search_videos: get("hide_search_videos").is_some_and(|v| v == "1"),
             home_videos,
+            bandcamp: get("bandcamp").is_some_and(|v| v == "1"),
+            bc: Default::default(),
+            deck: turntable::Deck::with_collection(get("vinyl_collection").as_deref()),
             home_video_widescreen: get("home_video_widescreen").is_some_and(|v| v == "1"),
             hide_explicit,
             show_podcasts,
@@ -1602,7 +1617,7 @@ impl App {
             disable_rtss,
             app_icon,
             tray: None,
-            window_title: "Aeri".to_owned(),
+            window_title: "Spin".to_owned(),
             song_notifications: get("song_notifications").is_some_and(|v| v == "1"),
             media_controls: get("media_controls").is_none_or(|v| v == "1"),
             notifier: None,
@@ -1847,6 +1862,7 @@ impl App {
             Ok("settings") => app.go(Page::Settings),
             Ok("transfer") => app.go(Page::Transfer),
             Ok("jam") => app.go(Page::Jam),
+            Ok("turntable") => app.go(Page::Turntable),
             Ok(p) if p.starts_with("album:") => app.go(Page::Album(p[6..].to_owned())),
             Ok(p) if p.starts_with("mood:") => app.go(Page::Mood(p[5..].to_owned())),
             Ok(p) if p.starts_with("artist:") => app.go(Page::Artist(p[7..].to_owned())),
@@ -2001,6 +2017,11 @@ impl App {
     /// it is until the new data arrives. Unlike a visit, it also reloads a list kept from
     /// the last few minutes and the search already shown.
     fn refresh(&mut self) {
+        // Bandcamp's pages ask for their lists again; YouTube's are left as they are.
+        if self.bandcamp {
+            self.bc.refresh();
+            return;
+        }
         let liked_out = matches!(self.page, Page::Library(LibTab::Songs | LibTab::Saved)) && !self.logged_in;
         if let Some(id) = self.page_list().filter(|_| !liked_out).map(str::to_owned)
             && let Some(s) = self.lists.load(&id, matches!(self.page, Page::Album(_)), false)
@@ -2060,6 +2081,9 @@ impl App {
             self.lists.move_to_front(&id);
         }
         let req = match &self.page.clone() {
+            // Bandcamp's pages ask for their own lists (`bandcamp::Lists`), as they're drawn.
+            Page::Home | Page::Search(_) if self.bandcamp => None,
+            Page::Artist(id) if bandcamp::is(id) => None,
             Page::Home if self.home_due() => {
                 self.home_loading = true;
                 self.home_mood = false;
@@ -3349,12 +3373,14 @@ impl App {
         storage.set_string("animated_covers", b(self.animated_covers));
         storage.set_string("hide_search_videos", b(self.hide_search_videos));
         storage.set_string("home_videos", b(self.home_videos));
+        storage.set_string("bandcamp", b(self.bandcamp));
         storage.set_string("home_video_widescreen", b(self.home_video_widescreen));
         storage.set_string("hide_explicit", b(self.hide_explicit));
         storage.set_string("playlist_suggestions", b(self.playlist_suggestions));
         self.rating_settings.save(storage);
         storage.set_string("list_sorts", serde_json::to_string(&self.find.sorts).unwrap_or_default());
         storage.set_string("pinned_playlists", serde_json::to_string(&self.pinned).unwrap_or_default());
+        storage.set_string("vinyl_collection", self.deck.collection_json());
         storage.set_string("hidden_playlists", serde_json::to_string(&self.hidden).unwrap_or_default());
         storage.set_string("podcasts", b(self.show_podcasts));
         storage.set_string("comments", b(self.show_comments));

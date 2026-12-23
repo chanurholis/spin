@@ -169,6 +169,10 @@ impl App {
         for id in due {
             self.load_list(&id, false, true);
         }
+        // YouTube Music's suggestions aren't Bandcamp's: on its side the box only searches.
+        if self.suggest_due.is_some_and(|d| now >= d) && self.bandcamp {
+            self.suggest_due = None;
+        }
         if self.suggest_due.is_some_and(|d| now >= d) {
             self.suggest_due = None;
             let q = self.search_text.trim().to_owned();
@@ -266,6 +270,7 @@ impl App {
                 }
             }
             Resp::Home(page) => self.on_home(page),
+            Resp::Bandcamp { list, listed, more } => self.bc.arrived(list, listed, more),
             Resp::HomeMore(page) => {
                 if let Some(h) = &mut self.home {
                     h.shelves.extend(page.shelves);
@@ -277,6 +282,8 @@ impl App {
                 self.explore = Some(e);
                 self.loading = false;
             }
+            Resp::Crate(bins) => self.deck.arrived(bins),
+            Resp::CrateFound { query, cards } => self.deck.found(&query, &cards),
             Resp::Mood(m) => {
                 if self.page == Page::Mood(m.params.clone()) {
                     self.loading = false;

@@ -636,6 +636,28 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
     }
 }
 
+/// The brand's "Spin" wordmark, white, for painting tinted: its letters are outlines drawn
+/// from the brand's master, not a font.
+pub(super) fn wordmark_texture(ctx: &egui::Context) -> egui::TextureHandle {
+    let key = egui::Id::unique("spin-wordmark");
+    ctx.data_mut(|d| d.get_temp::<egui::TextureHandle>(key)).unwrap_or_else(|| {
+        let img = image::load_from_memory(include_bytes!("../../assets/icon/wordmark.png")).expect("wordmark.png").into_rgba8();
+        let img = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], &img);
+        let tex = ctx.load_texture("spin-wordmark", img, egui::TextureOptions::LINEAR);
+        ctx.data_mut(|d| d.insert_temp(key, tex.clone()));
+        tex
+    })
+}
+
+/// The wordmark, `h` tall with its descender, in the text color.
+fn wordmark(ui: &mut Ui, h: f32) -> Rect {
+    let tex = wordmark_texture(ui.ctx());
+    let (r, _) = ui.allocate_exact_size(vec2(h * tex.aspect_ratio(), h), Sense::hover());
+    // The p's descender hangs below the rest: moved down by half of it, the letters center on the mark.
+    ui.painter().image(tex.id(), r.translate(vec2(0.0, h * 0.1)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), theme::text());
+    r
+}
+
 /// One layout for both states, so collapsing animates: the panel narrows while icons
 /// and covers keep their column (24 pt from the left) and the labels fade and clip.
 pub fn sidebar(app: &mut App, ui: &mut Ui) {
@@ -685,7 +707,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         ui.add_space(8.0);
         let logo = app.look().app.top_bar.clone();
         let text_r = if logo.logo_text.is_empty() {
-            ui.label(egui::RichText::new("Aeri").font(theme::bold(22.0)).color(theme::text())).rect
+            wordmark(ui, 21.0)
         } else {
             logo_name(ui, &logo, app.accent_color())
         };
@@ -769,13 +791,19 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         }
     };
     nav(ui, icon::HOUSE, crate::tr!("settings-home"), Page::Home, p == Page::Home, &mut go_to);
-    nav(ui, icon::COMPASS, crate::tr!("nav-explore"), Page::Explore, matches!(p, Page::Explore | Page::NewReleases | Page::Mood(_)), &mut go_to);
-    nav(ui, icon::LIBRARY, crate::tr!("nav-library"), Page::Library(LibTab::Playlists), matches!(p, Page::Library(_)), &mut go_to);
-    let jam_label = match app.jam.member_count() {
-        n if app.jam.active() && n > 0 => crate::tr!("jam-listening-count", count = n),
-        _ => crate::tr!("nav-listen-together").to_owned(),
-    };
-    nav(ui, icon::USERS, &jam_label, Page::Jam, p == Page::Jam, &mut go_to);
+    // Bandcamp's side has its Radio; Explore, the library and Listen together are YouTube Music's.
+    if app.bandcamp {
+        nav(ui, icon::RADIO, crate::tr!("bandcamp-radio"), Page::Radio, p == Page::Radio, &mut go_to);
+    } else {
+        nav(ui, icon::COMPASS, crate::tr!("nav-explore"), Page::Explore, matches!(p, Page::Explore | Page::NewReleases | Page::Mood(_)), &mut go_to);
+        nav(ui, icon::LIBRARY, crate::tr!("nav-library"), Page::Library(LibTab::Playlists), matches!(p, Page::Library(_)), &mut go_to);
+        let jam_label = match app.jam.member_count() {
+            n if app.jam.active() && n > 0 => crate::tr!("jam-listening-count", count = n),
+            _ => crate::tr!("nav-listen-together").to_owned(),
+        };
+        nav(ui, icon::USERS, &jam_label, Page::Jam, p == Page::Jam, &mut go_to);
+    }
+    nav(ui, icon::DISC_3, crate::tr!("turntable"), Page::Turntable, p == Page::Turntable, &mut go_to);
 
     ui.add_space(14.0);
     let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
@@ -801,6 +829,10 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     let list_h = (ui.available_height() - bottom_h).max(0.0);
     let bars = if t > 0.0 { egui::scroll_area::ScrollBarVisibility::AlwaysHidden } else { egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded };
     ui.allocate_ui(vec2(ui.available_width(), list_h), |ui| {
+        // The account's playlists are YouTube Music's.
+        if app.bandcamp {
+            return;
+        }
         if !app.logged_in {
             // The Library page asks itself (all but Downloads, which needs no account): two
             // prompts side by side would be one too many.
@@ -1002,7 +1034,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             icon_at(ui, pos2(rect.left() + icon_x, rect.center().y), icon::SPARKLES, 18.0, theme::text());
             if a > 0.0 {
                 ui.painter().text(pos2(rect.left() + 46.0, rect.top() + 17.0), Align2::LEFT_CENTER, title, theme::semibold(13.5), theme::with_alpha(theme::text(), a));
-                ui.painter().text(pos2(rect.left() + 46.0, rect.top() + 35.0), Align2::LEFT_CENTER, format!("Aeri {v}"), theme::regular(12.0), theme::with_alpha(theme::text(), 0.75 * a));
+                ui.painter().text(pos2(rect.left() + 46.0, rect.top() + 35.0), Align2::LEFT_CENTER, format!("Spin {v}"), theme::regular(12.0), theme::with_alpha(theme::text(), 0.75 * a));
             }
             if resp.clicked() && available {
                 app.notes_dialog = Some(super::notes::NotesDialog { version: v.clone(), ready: true });
@@ -1394,7 +1426,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         if app.search_focused && ui.input(|i| link::pasted(&i.events).is_some()) {
             app.search_text.clear();
         }
-        let hint = if app.show_podcasts { crate::tr!("nav-search-podcasts") } else { crate::tr!("nav-search-music") };
+        let hint = super::bandcamp::search_hint(app).unwrap_or(if app.show_podcasts { crate::tr!("nav-search-podcasts") } else { crate::tr!("nav-search-music") });
         let edit = ui.put(
             inner,
             egui::TextEdit::singleline(&mut app.search_text)
@@ -1413,7 +1445,9 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
             app.suggest_due = Some(ui.input(|i| i.time));
         }
         // Recognize song, at the box's end: in the accent while it listens, and a click stops it.
+        // It finds songs on YouTube Music, so not on Bandcamp's side.
         let busy = app.recognize.busy();
+        if !app.bandcamp {
         let b = Rect::from_center_size(pos2(rect.right() - 25.0, rect.center().y), Vec2::splat(30.0));
         let name = if busy { crate::tr!("recognize-cancel") } else { crate::tr!("recognize-overline") };
         let resp = named(ui.interact(b, ui.scope_id().with("search-recognize"), Sense::click()), name).on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -1425,6 +1459,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         icon_at(ui, b.center(), icon::HEADPHONES, 16.0, fg);
         if resp.clicked() {
             super::recognize::toggle(app);
+        }
         }
         if clearable {
             let x = Rect::from_center_size(pos2(rect.right() - 57.0, rect.center().y), Vec2::splat(30.0));
@@ -1476,6 +1511,9 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
             if !in_notch {
                 let (r, resp) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::click());
                 account_button(app, ui, r, resp, 18.0);
+                ui.add_space(4.0);
+                let (r, resp) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::click());
+                super::bandcamp::switch(app, ui, r, resp);
             }
             if app.loading {
                 ui.add_space(10.0);
@@ -2620,33 +2658,36 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         }
         // Folded away in a very narrow window: a right click on the song has both.
         if fold < 5 {
-            let lresp = ui.interact(lr, ui.scope_id().with(("like", &t.id, app.generation)), Sense::click());
-            let like_name = if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like") };
-            let lresp = named(lresp, like_name).on_hover_cursor(egui::CursorIcon::PointingHand);
-            let gesture = super::ratings::like_gesture(ui, &lresp, (), liked, None);
-            // Named on hover like the bar's other buttons, but not over "hold to remove".
-            let lresp = if gesture.hint { lresp } else { lresp.on_hover_text(like_name) };
-            let lh = theme::anim_bool(ui.ctx(), lresp.id.with("h"), lresp.hovered(), 0.15);
-            let pop = theme::anim_bool(ui.ctx(), ("liked", &t.id), liked, 0.3);
-            ui.painter().circle_filled(lpos, 18.0, theme::glass(0.1 * lh));
-            let rating_size = 19.0;
-            let size = rating_size * (1.0 + (chrome.like_hover_scale - 1.0) * lh) * (1.0 + 0.25 * (pop * std::f32::consts::PI).sin());
-            // Hidden at rest in some themes, there as soon as the pointer's on the song, and a liked song always shows it.
-            let show_like = !chrome.like_on_hover || liked || on_song || lresp.has_focus();
-            let like_a = theme::anim_bool(ui.ctx(), lresp.id.with("show"), show_like, 0.15);
-            let idle = theme::lerp_color(theme::text_dim(), theme::text(), lh);
-            let outline = theme::with_alpha(theme::lerp_color(idle, theme::RED, pop), like_a);
-            if like_a > 0.0 {
-                super::ratings::unlike_heart(ui, lpos, size, pop, outline, theme::with_alpha(theme::RED, like_a), gesture.progress);
-            }
-            if gesture.hint {
-                super::ratings::unlike_hint(ui, &lresp);
-            }
-            if gesture.activate && let Some(action) = app.heard_like_action(!liked) {
-                app.actions.push(action);
-            }
-            if show_dislike {
-                super::ratings::player_button(app, ui, dr, t, rating_size, show_like);
+            // A Bandcamp song can't be liked or disliked: only its menu.
+            if !super::bandcamp::is(&t.id) {
+                let lresp = ui.interact(lr, ui.scope_id().with(("like", &t.id, app.generation)), Sense::click());
+                let like_name = if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like") };
+                let lresp = named(lresp, like_name).on_hover_cursor(egui::CursorIcon::PointingHand);
+                let gesture = super::ratings::like_gesture(ui, &lresp, (), liked, None);
+                // Named on hover like the bar's other buttons, but not over "hold to remove".
+                let lresp = if gesture.hint { lresp } else { lresp.on_hover_text(like_name) };
+                let lh = theme::anim_bool(ui.ctx(), lresp.id.with("h"), lresp.hovered(), 0.15);
+                let pop = theme::anim_bool(ui.ctx(), ("liked", &t.id), liked, 0.3);
+                ui.painter().circle_filled(lpos, 18.0, theme::glass(0.1 * lh));
+                let rating_size = 19.0;
+                let size = rating_size * (1.0 + (chrome.like_hover_scale - 1.0) * lh) * (1.0 + 0.25 * (pop * std::f32::consts::PI).sin());
+                // Hidden at rest in some themes, there as soon as the pointer's on the song, and a liked song always shows it.
+                let show_like = !chrome.like_on_hover || liked || on_song || lresp.has_focus();
+                let like_a = theme::anim_bool(ui.ctx(), lresp.id.with("show"), show_like, 0.15);
+                let idle = theme::lerp_color(theme::text_dim(), theme::text(), lh);
+                let outline = theme::with_alpha(theme::lerp_color(idle, theme::RED, pop), like_a);
+                if like_a > 0.0 {
+                    super::ratings::unlike_heart(ui, lpos, size, pop, outline, theme::with_alpha(theme::RED, like_a), gesture.progress);
+                }
+                if gesture.hint {
+                    super::ratings::unlike_hint(ui, &lresp);
+                }
+                if gesture.activate && let Some(action) = app.heard_like_action(!liked) {
+                    app.actions.push(action);
+                }
+                if show_dislike {
+                    super::ratings::player_button(app, ui, dr, t, rating_size, show_like);
+                }
             }
             // Hidden at rest with the heart in the same themes; kept while its menu is open.
             let kid = ui.scope_id().with("song-more");
@@ -2658,7 +2699,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
                 let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&more));
                 ui.data_mut(|d| d.insert_temp(open_id, open));
             }
-        } else if show_dislike {
+        } else if show_dislike && !super::bandcamp::is(&t.id) {
             // Alone where the heart was.
             super::ratings::player_button(app, ui, lr, t, 19.0, true);
         }

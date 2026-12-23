@@ -106,3 +106,8 @@ features = [
     "Win32_System_LibraryLoader",
     "Win32_UI_WindowsAndMessaging",
 ]
+
+# ytm-rs: objc 0.2's `msg_send!` expands to `cfg(feature = "cargo-clippy")` in this crate,
+# which every macOS build warned about; that value is declared here so it doesn't.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("cargo-clippy"))'] }

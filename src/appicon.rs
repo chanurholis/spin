@@ -143,9 +143,9 @@ const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
 /// Apple's icon grid puts the body at about 80% of the canvas (824 of 1024 px); the other icons
 /// are full-bleed squares, so they shrink to this.
 const DOCK_BODY: u32 = 208;
-/// The classic icon's ghost is already padded inside its canvas (about 242 px of 256 wide), so it
-/// shrinks by 0.85 to land at the same visible width as the others.
-const CLASSIC_BODY: u32 = 218;
+/// The classic icon's record is already padded inside its canvas (about 226 px of 256 wide), so
+/// it shrinks by 0.92 to land at the same visible width as the others.
+const CLASSIC_BODY: u32 = 236;
 
 /// `img` shrunk to `body` px square and centered on a transparent canvas of its own size.
 fn inset(img: &image::RgbaImage, body: u32) -> image::RgbaImage {
@@ -1397,7 +1397,7 @@ mod tests {
 
     /// The same icon at 16 px, which macos/bundle.sh copies instead of shrinking icon-macos.png.
     #[test]
-    fn the_small_bundle_icon_is_clear_around_the_ghost() {
+    fn the_small_bundle_icon_is_clear_around_the_record() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/icon/icon-macos-16.png");
         let img = image::open(path).unwrap_or_else(|e| panic!("assets/icon/icon-macos-16.png: {e}")).into_rgba8();
         assert_eq!(img.dimensions(), (16, 16));

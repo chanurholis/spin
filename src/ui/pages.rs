@@ -55,6 +55,11 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
             super::transfer::pick_banner(app, ui);
         }
         match &page {
+            Page::Home if app.bandcamp => super::bandcamp::home(app, ui, now),
+            Page::Search(q) if app.bandcamp => super::bandcamp::search(app, ui, q, now),
+            Page::Artist(id) if super::bandcamp::is(id) => super::bandcamp::artist(app, ui, id, now),
+            Page::Radio => super::bandcamp::radio(app, ui, now),
+            Page::Turntable => super::turntable::page(app, ui, now),
             Page::Home => home(app, ui, now),
             Page::Explore => explore(app, ui, now),
             Page::NewReleases => new_releases(app, ui, now),
@@ -1722,7 +1727,9 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                     if pill(ui, crate::tr!("ui-shuffle"), Some(icon::SHUFFLE), false).clicked() && !tracks.is_empty() {
                         acts.push(Action::Shuffle(tracks.clone()));
                     }
-                    if let Some(first) = tracks.first()
+                    // A Bandcamp release: none of YouTube Music's (radio, the library, downloads, sharing).
+                    let bc = super::bandcamp::is(id);
+                    if let Some(first) = tracks.first().filter(|_| !bc)
                         && pill(ui, crate::tr!("ui-radio"), Some(icon::RADIO), false).clicked() {
                             acts.push(radio(first, &c.mix));
                         }
@@ -1732,7 +1739,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                     // Liked Music, Episodes for later and an artist's songs in the library are the
                     // account's own lists: they can't be saved, removed, edited or deleted.
                     let auto = matches!(id, "LM" | "SE") || crate::ytm::library_artist(id);
-                    if app.logged_in && !auto {
+                    if app.logged_in && !auto && !bc {
                         let saved = app.library.as_ref().is_some_and(|l| {
                             let cards = if is_album { &l.albums } else { &l.playlists };
                             cards.iter().any(|card| card.target == target)
@@ -1744,7 +1751,8 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                                 acts.push(Action::SaveToLibrary(Target::Playlist(save_id), !saved));
                             }
                     }
-                    if let Some((.., true)) = run {
+                    if bc {
+                    } else if let Some((.., true)) = run {
                         // Cancelled: the songs on their way finish first.
                         pill(ui, crate::tr!("ui-stopping"), None, false);
                     } else if let Some((done, total, _)) = run {
@@ -1785,7 +1793,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                                 }
                             });
                         }
-                        if super::actions::shareable(&target) && widgets::menu_action(ui, Some(icon::LINK), crate::tr!("ui-share")) {
+                        if !bc && super::actions::shareable(&target) && widgets::menu_action(ui, Some(icon::LINK), crate::tr!("ui-share")) {
                             acts.push(Action::Share(target.clone()));
                         }
                         if (crate::downloads::has_list_folder(id) || crate::downloads::any_listed(tracks))
@@ -3045,6 +3053,8 @@ fn settings_account(app: &mut App, ui: &mut Ui) {
         app.settle_now();
         app.backend.request(crate::backend::Req::Logout);
     }
+    // The listener's records, from the turntable: kept here, signed in or not.
+    super::turntable::collection(app, ui);
 }
 
 fn channel_picker(app: &mut App, ui: &mut Ui) {
@@ -4961,7 +4971,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);
-        let row = setting_row_response(ui, &format!("Aeri {version}"), Some(tr!("settings-about-tagline")), 210.0, |ui| {
+        let row = setting_row_response(ui, &format!("Spin {version}"), Some(tr!("settings-about-tagline")), 210.0, |ui| {
             let p = pill(ui, tr!("settings-copy"), Some(icon::COPY), false);
             (copy, on_pill) = (p.clicked(), p.contains_pointer());
         });
@@ -5016,7 +5026,7 @@ fn settings_sign_off(app: &mut App, ui: &mut Ui) {
     ui.add_space(40.0);
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0), Sense::hover());
     icon_at(ui, crate::appicon::get(app.app_icon), Rect::from_center_size(pos2(rect.center().x, rect.top() + 22.0), vec2(44.0, 44.0)));
-    ui.painter().text(pos2(rect.center().x, rect.top() + 58.0), Align2::CENTER_CENTER, "Aeri", theme::bold(17.0), theme::text());
+    ui.painter().text(pos2(rect.center().x, rect.top() + 58.0), Align2::CENTER_CENTER, "Spin", theme::bold(17.0), theme::text());
     ui.painter().text(pos2(rect.center().x, rect.top() + 82.0), Align2::CENTER_CENTER, text, theme::regular(13.0), theme::text_dim());
 }
 
