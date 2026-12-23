@@ -10,8 +10,9 @@ use crate::theme;
 use super::dialogs::dialog_buttons_or;
 use super::{App, notes, widgets};
 
-/// Where it's kept that it was answered.
-pub(super) const ASKED_KEY: &str = "download_move_asked";
+/// Where it's kept that it was answered. Not the key from when the app was called Aeri: an
+/// answer about that name isn't one about this.
+pub(super) const ASKED_KEY: &str = "download_move_spin_asked";
 
 pub(super) enum MoveDownloads {
     /// Whether there's anything to ask isn't known yet.

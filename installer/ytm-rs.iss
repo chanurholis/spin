@@ -1,12 +1,12 @@
-; Inno Setup script for Aeri. The app was called ytm-rs before: its exe, its folder in
+; Inno Setup script for Spin. The app was called ytm-rs, then Aeri, before: its exe, its folder in
 ; %APPDATA% and this script keep that name.
 ; Build: cargo build --release, then
 ;   iscc installer\ytm-rs.iss
-; Output: installer\Output\aeri-setup-<version>.exe
+; Output: installer\Output\spin-setup-<version>.exe
 ; ARM64: cargo build --release --target aarch64-pc-windows-msvc, then
-;   iscc /DArm64 installer\ytm-rs.iss  ->  aeri-setup-<version>-arm64.exe
+;   iscc /DArm64 installer\ytm-rs.iss  ->  spin-setup-<version>-arm64.exe
 
-#define AppName "Aeri"
+#define AppName "Spin"
 ; A nightly build passes its own: iscc /DAppVersion=0.2.34-nightly.20261110
 #ifndef AppVersion
   #define AppVersion "0.4.2"
@@ -27,8 +27,8 @@ AppId={{6E0B7C4A-2D1F-4C8E-9B3A-7F5D1E2A9C40}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=grapedjuice
-AppPublisherURL=https://aerimusic.app
-AppSupportURL=https://github.com/grapedjuice/ytm-rs/issues
+AppPublisherURL=https://github.com/chanurholis/spin
+AppSupportURL=https://github.com/chanurholis/spin
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -40,7 +40,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed={#Arch}
 ArchitecturesInstallIn64BitMode={#Arch}
 MinVersion=10.0
-OutputBaseFilename=aeri-setup-{#AppVersion}{#Suffix}
+OutputBaseFilename=spin-setup-{#AppVersion}{#Suffix}
 Compression=lzma2/ultra
 SolidCompression=yes
 WizardStyle=modern
@@ -52,7 +52,7 @@ CloseApplications=yes
 [Messages]
 ; Setup shows this when the processor isn't allowed, and on ARM64 that only happens on an
 ; Intel or AMD PC, where the default "doesn't support this version of Windows" misleads (#117).
-WindowsVersionNotSupported=This is the Aeri installer for Windows on ARM PCs, and this PC has an Intel or AMD processor.%n%nDownload aeri-setup-{#AppVersion}.exe instead, the one without -arm64 in its name.
+WindowsVersionNotSupported=This is the Spin installer for Windows on ARM PCs, and this PC has an Intel or AMD processor.%n%nDownload spin-setup-{#AppVersion}.exe instead, the one without -arm64 in its name.
 #endif
 
 [Tasks]
@@ -94,6 +94,9 @@ Type: filesandordirs; Name: "{userappdata}\ytm-rs\data\updates"
 Type: files; Name: "{userprograms}\{#AppName}\{#AppName}.lnk"
 Type: files; Name: "{userprograms}\{#AppName}\ytm-rs.lnk"
 Type: dirifempty; Name: "{userprograms}\{#AppName}"
+Type: files; Name: "{userprograms}\Aeri\Aeri.lnk"
+Type: files; Name: "{userprograms}\Aeri\ytm-rs.lnk"
+Type: dirifempty; Name: "{userprograms}\Aeri"
 Type: files; Name: "{userprograms}\ytm-rs\ytm-rs.lnk"
 Type: dirifempty; Name: "{userprograms}\ytm-rs"
 
@@ -131,6 +134,8 @@ procedure RemoveOldShortcuts(Folder: String);
 begin
   if FileExists(ExpandConstant('{group}\{#AppName}.lnk')) then
   begin
+    DeleteFile(Folder + '\Aeri.lnk');
+    DeleteFile(Folder + '\Uninstall Aeri.lnk');
     DeleteFile(Folder + '\ytm-rs.lnk');
     DeleteFile(Folder + '\Uninstall ytm-rs.lnk');
   end;
@@ -141,12 +146,17 @@ begin
   // After [Icons], and once nothing can roll the install back.
   if CurStep <> ssPostInstall then
     Exit;
+  RemoveOldShortcuts(ExpandConstant('{autoprograms}\Aeri'));
+  RemoveDir(ExpandConstant('{autoprograms}\Aeri'));
   RemoveOldShortcuts(ExpandConstant('{autoprograms}\ytm-rs'));
   RemoveDir(ExpandConstant('{autoprograms}\ytm-rs'));
   // Going back to a version from before the rename puts them in the new folder.
   RemoveOldShortcuts(ExpandConstant('{group}'));
   if FileExists(ExpandConstant('{autodesktop}\{#AppName}.lnk')) then
+  begin
+    DeleteFile(ExpandConstant('{autodesktop}\Aeri.lnk'));
     DeleteFile(ExpandConstant('{autodesktop}\ytm-rs.lnk'));
+  end;
 end;
 
 // Removes the link scheme the app registered for this user at launch, if it still opens this

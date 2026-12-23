@@ -13,7 +13,7 @@ version="${1:?usage: bash linux/arch.sh <version>}"
 # and "nightly", pacman puts it before 0.4.1 and after the one before, as in the app's
 # own updater (a letter straight after the last number sorts before the end, as in
 # 1.0rc1; after a dot it would sort after). The file keeps the version as copies before
-# 0.4.1 look for it (aeri-0.4.1.nightly.20261126-1-x86_64.pkg.tar.zst): pacman goes by
+# 0.4.1 look for it (spin-0.4.1.nightly.20261126-1-x86_64.pkg.tar.zst): pacman goes by
 # the version inside.
 pkg_version="${version/-nightly./nightly.}"
 file_version="${version//-/.}"
@@ -47,9 +47,9 @@ cat > _archpkg/PKGBUILD <<'PKGBUILD'
 pkgname=ytm-rs
 pkgver=0.0.0
 pkgrel=1
-pkgdesc='Aeri, a native YouTube Music client'
+pkgdesc='Spin, a native YouTube Music client'
 arch=('x86_64')
-url='https://github.com/grapedjuice/ytm-rs'
+url='https://github.com/chanurholis/spin'
 license=('GPL-3.0-only' 'Apache-2.0')
 # The libraries it links. The window's libraries are loaded at run time: GTK brings
 # Wayland's, EGL and most of X11's, but not libxkbcommon-x11, without which the app
@@ -65,7 +65,7 @@ options=('!debug')
 package() {
   install -Dm755 /src/target/release/ytm-rs \
     "$pkgdir/usr/lib/ytm-rs/ytm-rs"
-  echo "Installed from the Arch package. This file has Aeri tell you about new versions instead of updating itself." \
+  echo "Installed from the Arch package. This file has Spin tell you about new versions instead of updating itself." \
     > "$pkgdir/usr/lib/ytm-rs/pacman.txt"
   chmod 644 "$pkgdir/usr/lib/ytm-rs/pacman.txt"
   install -d "$pkgdir/usr/bin"
@@ -88,7 +88,7 @@ chown -R builder:builder _archpkg
 runuser -u builder -- bash -c \
   'cd /src/_archpkg && makepkg --force --noconfirm --nodeps'
 
-pkg="aeri-$file_version-1-x86_64.pkg.tar.zst"
+pkg="spin-$file_version-1-x86_64.pkg.tar.zst"
 built="ytm-rs-${epoch:+$epoch:}$pkg_version-1-x86_64.pkg.tar.zst"
 cp "_archpkg/$built" "out/$pkg"
 ls -lh "out/$pkg"

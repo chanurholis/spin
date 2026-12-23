@@ -37,7 +37,7 @@ trap 'rm -rf "$work"' EXIT
 pkg=$work/pkg
 
 install -Dm755 "$bin" "$pkg/usr/lib/ytm-rs/ytm-rs"
-echo "Installed from the .rpm. This file has Aeri tell you about new versions instead of updating itself." > "$pkg/usr/lib/ytm-rs/rpm.txt"
+echo "Installed from the .rpm. This file has Spin tell you about new versions instead of updating itself." > "$pkg/usr/lib/ytm-rs/rpm.txt"
 chmod 644 "$pkg/usr/lib/ytm-rs/rpm.txt"
 mkdir -p "$pkg/usr/bin"
 ln -s ../lib/ytm-rs/ytm-rs "$pkg/usr/bin/ytm-rs"
@@ -68,16 +68,16 @@ Name: ytm-rs
 $epoch
 Version: $rpmver
 Release: 1
-Summary: Aeri, a native YouTube Music client
+Summary: Spin, a native YouTube Music client
 License: GPL-3.0-only
-URL: https://github.com/grapedjuice/ytm-rs
+URL: https://github.com/chanurholis/spin
 Requires: libxkbcommon.so.0()(64bit) libxkbcommon-x11.so.0()(64bit) libwayland-client.so.0()(64bit) libwayland-egl.so.1()(64bit) libEGL.so.1()(64bit)
 Requires: (gstreamer1-plugins-good%{_isa} or gstreamer-plugins-good%{_isa})
 Requires: desktop-file-utils
 Recommends: /usr/bin/parec
 
 %description
-A fast, native YouTube Music client. It used to be called ytm-rs.
+A fast, native YouTube Music client. A fork of Aeri, once called ytm-rs.
 
 %install
 cp -a "$pkg/." %{buildroot}/
@@ -91,6 +91,6 @@ cp -a "$pkg/." %{buildroot}/
 EOF
 
 rpmbuild -bb --quiet --define "_topdir $work/rpmbuild" "$work/ytm-rs.spec"
-rpm="$out/aeri-$filever-1.$arch.rpm"
+rpm="$out/spin-$filever-1.$arch.rpm"
 cp "$work"/rpmbuild/RPMS/"$arch"/*.rpm "$rpm"
 echo "Built $rpm"

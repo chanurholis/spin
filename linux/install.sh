@@ -1,16 +1,16 @@
 #!/bin/sh
-# Install Aeri for this user: the app in ~/.local/lib/ytm-rs, a `ytm-rs` command in
+# Install Spin for this user: the app in ~/.local/lib/ytm-rs, a `ytm-rs` command in
 # ~/.local/bin, and a menu entry with its icon. Installed this way, the app updates
 # itself. Libraries it needs that are missing get installed with the system's package
 # manager (that step asks for your password).
 #
 # Run it from the extracted download, or straight from the web, which fetches the
 # latest release first:
-#   curl -fsSL https://raw.githubusercontent.com/grapedjuice/ytm-rs/main/linux/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/chanurholis/spin/main/linux/install.sh | sh
 # `install.sh --uninstall` removes it again.
 set -e
 
-repo=grapedjuice/ytm-rs
+repo=chanurholis/spin
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 lib=$HOME/.local/lib/ytm-rs
 bin=$HOME/.local/bin
@@ -29,7 +29,7 @@ if [ "$1" = "--uninstall" ]; then
     rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/ytm-rs.desktop"
     [ -L "$bin/ytm-rs" ] && rm -f "$bin/ytm-rs"
     refresh
-    echo "Aeri is uninstalled. Settings are still in $data/ytm-rs, and sign-ins in your keyring."
+    echo "Spin is uninstalled. Settings are still in $data/ytm-rs, and sign-ins in your keyring."
     exit 0
 fi
 
@@ -40,8 +40,8 @@ if [ ! -f "$here/ytm-rs" ]; then
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     release=$(curl -fsSL "https://api.github.com/repos/$repo/releases/latest") || true
-    # Releases from before the app was renamed only have it as ytm-rs.
-    for name in aeri ytm-rs; do
+    # By the app's name, or the first one it had, which each file is also under.
+    for name in spin ytm-rs; do
         url=$(printf '%s\n' "$release" | grep -o "https://[^\"]*/$name-[0-9][^\"/]*-linux-$arch\.tar\.gz" | head -n 1)
         [ -z "$url" ] || break
     done
@@ -59,7 +59,7 @@ chmod 755 "$lib/ytm-rs.new"
 mv -f "$lib/ytm-rs.new" "$lib/ytm-rs"
 cp "$here/install.sh" "$lib/install.sh"
 chmod 755 "$lib/install.sh"
-echo "Installed by install.sh. This file lets Aeri update itself." > "$lib/install.txt"
+echo "Installed by install.sh. This file lets Spin update itself." > "$lib/install.txt"
 ln -sf "$lib/ytm-rs" "$bin/ytm-rs"
 sed "s|^Exec=ytm-rs|Exec=$lib/ytm-rs|" "$here/ytm-rs.desktop" > "$desktop"
 cp "$here/ytm-rs.png" "$icon"
@@ -89,7 +89,7 @@ fi
 if [ -n "$missing" ]; then
     sudo=""
     [ "$(id -u)" = 0 ] || sudo=sudo
-    echo "Aeri needs these, which aren't installed: $missing"
+    echo "Spin needs these, which aren't installed: $missing"
     installed=1
     if [ -e /run/ostree-booted ] && command -v rpm-ostree >/dev/null; then
         # Fedora Atomic (Silverblue, Kinoite, Bazzite...): dnf can't change the system,
@@ -123,5 +123,5 @@ if [ -n "$missing" ]; then
 fi
 
 # By the name its menu entry has: a release from before the rename has another.
-echo "Aeri is installed. Open $(sed -n 's/^Name=//p' "$desktop" | head -n 1) from your app menu, or run ytm-rs."
+echo "Spin is installed. Open $(sed -n 's/^Name=//p' "$desktop" | head -n 1) from your app menu, or run ytm-rs."
 echo "To uninstall: $lib/install.sh --uninstall"

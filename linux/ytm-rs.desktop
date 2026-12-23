@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Aeri
+Name=Spin
 GenericName=Music Player
 Comment=Native YouTube Music client
 Exec=ytm-rs %u

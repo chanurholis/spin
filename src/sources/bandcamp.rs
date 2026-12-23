@@ -171,11 +171,14 @@ pub(super) async fn search(title: &str, artist: &str, wait: Duration) -> Result<
 /// The audio of the track at `page` (a hit's id), as an add-on's `/stream` answers.
 pub(super) async fn stream(page: &str, wait: Duration) -> Result<Value, Fail> {
     let html = page_of(page, wait).await?;
-    Ok(json!({ "url": tralbum(&html).as_ref().and_then(audio), "format": "mp3", "bitrate": 128 }))
+    let tralbum = tralbum(&html);
+    Ok(json!({ "url": tralbum.as_ref().and_then(audio), "duration": tralbum.as_ref().and_then(|t| t.pointer("/trackinfo/0/duration")), "format": "mp3", "bitrate": 128 }))
 }
 
 /// The audio of the song with the Bandcamp id `id`, from its own page, with no search;
-/// `None` for any other id, or when `skip` leaves Bandcamp out (`Found::mark`).
+/// `None` for any other id, or when `skip` leaves Bandcamp out (`Found::mark`). It says
+/// how long the song is: a show's card doesn't, and playback won't open a file of
+/// unknown length.
 pub async fn found(id: &str, skip: impl Fn(u64) -> bool) -> Option<Found> {
     let page = page(id)?;
     if skip(super::mark(BASE)) {
@@ -188,7 +191,7 @@ pub async fn found(id: &str, skip: impl Fn(u64) -> bool) -> Option<Found> {
     let v = v.inspect_err(|e| log::info!("source Bandcamp: {e}")).ok()?;
     let url = super::audio_url(v.get("url")?.as_str()?, false)?;
     let mp3 = || Some("mp3".to_owned());
-    Some(Found { source: "Bandcamp".to_owned(), source_id: "bandcamp".to_owned(), url, local: false, duration: None, codec: mp3(), container: mp3(), sample_rate: None, bit_depth: None, bitrate: Some(128), keys: Default::default(), base: BASE.to_owned() })
+    Some(Found { source: "Bandcamp".to_owned(), source_id: "bandcamp".to_owned(), url, local: false, duration: seconds(v.get("duration")), codec: mp3(), container: mp3(), sample_rate: None, bit_depth: None, bitrate: Some(128), keys: Default::default(), base: BASE.to_owned() })
 }
 
 /// A Bandcamp Radio show's audio, as an add-on's `/stream` answers.
@@ -196,7 +199,7 @@ async fn radio_stream(n: &str) -> Result<Value, Fail> {
     let mut url = Url::parse(SHOW).map_err(|_| Fail::Refused)?;
     url.query_pairs_mut().append_pair("id", n);
     let v: Value = serde_json::from_str(&page_of(url.as_str(), REQUEST).await?).map_err(|_| Fail::Unusable)?;
-    Ok(json!({ "url": v.pointer("/audio_stream/mp3-128"), "format": "mp3", "bitrate": 128 }))
+    Ok(json!({ "url": v.pointer("/audio_stream/mp3-128"), "duration": v.get("audio_duration"), "format": "mp3", "bitrate": 128 }))
 }
 
 /// The release (or the single track) with the Bandcamp id `id`, as an album's page.
@@ -367,7 +370,7 @@ fn collection(url: &Url, v: &Value) -> Collection {
                 title: t.get("title")?.as_str()?.to_owned(),
                 artists: vec![Link { name: by.to_owned(), id: None }],
                 album: Some(Link { name: title.clone(), id: Some(id.clone()) }),
-                duration: t.get("duration").and_then(Value::as_f64).map(|d| d.round() as u32).filter(|&d| d > 0),
+                duration: seconds(t.get("duration")),
                 thumbs: thumbs.clone(),
                 track_nr: t.get("track_num").and_then(Value::as_u64).and_then(|n| u16::try_from(n).ok()),
                 ..Default::default()
@@ -416,6 +419,11 @@ fn tralbum(page: &str) -> Option<Value> {
     serde_json::from_str(&page[start..end].replace("&quot;", "\"").replace("&amp;", "&")).ok()
 }
 
+/// A length as Bandcamp's JSON gives it (seconds, with a fraction), in whole seconds.
+fn seconds(d: Option<&Value>) -> Option<u32> {
+    d.and_then(Value::as_f64).map(|d| d.round() as u32).filter(|&d| d > 0)
+}
+
 /// The MP3 a track's page plays.
 fn audio(tralbum: &Value) -> Option<String> {
     audio_of(tralbum.pointer("/trackinfo/0")?)
@@ -429,6 +437,13 @@ fn audio_of(track: &Value) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_length_is_whole_seconds_or_unknown() {
+        assert_eq!(seconds(Some(&json!(184.6))), Some(185));
+        assert_eq!(seconds(Some(&json!(9999.21))), Some(9999));
+        assert_eq!((seconds(Some(&json!(0.0))), seconds(Some(&json!("3:04"))), seconds(None)), (None, None, None));
+    }
 
     #[test]
     fn search_keeps_tracks_only() {

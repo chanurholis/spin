@@ -352,7 +352,7 @@ settings-lastfm-allow = Autoryzuj Spin na stronie Last.fm otwartej w przeglądar
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = Last.fm nie uzyskało zgody na czas
 settings-lastfm-desc = Scrobbluj odsłuchy na swój profil Last.fm.
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = Last.fm jest niedostępne w tej kompilacji Spin.
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm Cię wylogowało. Połącz je ponownie w Ustawieniach, aby dalej scrobblować.
@@ -584,7 +584,7 @@ settings-copy = Kopiuj
 settings-copy-version-tip = Kliknij dwukrotnie, aby skopiować wersję
 settings-version-copied = Skopiowano wersję
 settings-log-files = Pliki dziennika
-settings-log-files-desc = aeri.log z tego uruchomienia i aeri.prev.log z poprzedniego, do dołączenia do zgłoszenia błędu.
+settings-log-files-desc = spin.log z tego uruchomienia i spin.prev.log z poprzedniego, do dołączenia do zgłoszenia błędu.
 settings-about-lyrics-sources = Better Lyrics API: LRCLIB, QQ, KuGou i Better Lyrics TTML
 settings-about-themes-credit = Zaadaptowane ze sklepu z motywami Better Lyrics. Każda karta wymienia twórców.
 settings-background = Tło

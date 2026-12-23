@@ -205,7 +205,7 @@ settings-reverb-hall = Hall
 settings-reverb-big-hall = Big hall
 settings-playback-speed-jam-note = Back to normal while you're in a jam, so everyone hears the same song.
 
-## Sources: audio sources the listener adds themselves, asked for a song before YouTube Music. Aeri comes with none.
+## Sources: audio sources the listener adds themselves, asked for a song before YouTube Music. Spin comes with none.
 
 settings-sources = Sources
 settings-sources-empty = Add an audio source of your own, and songs play from it when it has them. Spin doesn't provide any sources.
@@ -427,7 +427,7 @@ settings-lastfm-allow = Allow Spin on the Last.fm page that opened in your brows
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = Last.fm wasn't allowed in time
 settings-lastfm-desc = Scrobble what you play to your Last.fm profile.
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = Last.fm isn't available in this build of Spin.
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm signed you out. Connect it again in Settings to keep scrobbling.
@@ -709,7 +709,7 @@ settings-copy = Copy
 settings-copy-version-tip = Double-click to copy the version
 settings-version-copied = Version copied
 settings-log-files = Log files
-settings-log-files-desc = This run's aeri.log and the last run's aeri.prev.log, to attach to a bug report.
+settings-log-files-desc = This run's spin.log and the last run's spin.prev.log, to attach to a bug report.
 settings-about-lyrics-sources = Better Lyrics API: LRCLIB, QQ, KuGou and Better Lyrics TTML
 settings-about-themes-credit = Adapted from the Better Lyrics theme store; each card credits its creators
 settings-background = Background

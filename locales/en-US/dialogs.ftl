@@ -18,7 +18,7 @@ dialog-theme-link-body = Spin will download the theme { $id } from the theme gal
 # { $name }: the installed theme's name.
 dialog-theme-link-replace = It replaces your installed theme { $name }, which has the same ID.
 dialog-theme-link-install = Install theme
-# A link to one of the themes Aeri comes with. { $name }: its name.
+# A link to one of the themes Spin comes with. { $name }: its name.
 dialog-theme-switch-title = Switch theme?
 dialog-theme-switch-body = Switch to the built-in theme { $name }?
 dialog-theme-switch = Switch
@@ -102,12 +102,12 @@ dialog-export-playlist = Export playlist
 dialog-export-csv = Save as CSV…
 dialog-export-json = Save as JSON…
 dialog-export-extension = Use the .{ $extension } file extension for this format.
-# Asked once, on the first start since the app was renamed. ytm-rs is its old name, Aeri its new one.
-dialog-move-downloads-title = ytm-rs is now Aeri
+# Asked once, on the first start since the app was renamed. Aeri is its old name, Spin its new one.
+dialog-move-downloads-title = Aeri is now Spin
 dialog-move-downloads-body = Your downloaded music is in the old folder. Move it to the new one?
 # Each before the folder's path, on a line of its own.
 dialog-move-downloads-from = Old folder
 dialog-move-downloads-to = New folder
-dialog-move-downloads = Move to Aeri
+dialog-move-downloads = Move to Spin
 dialog-move-downloads-keep = Keep the old folder
 dialog-move-downloads-moving = Moving your music…

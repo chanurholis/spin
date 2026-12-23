@@ -571,7 +571,13 @@ impl Client {
         let netease = async {
             if netease_on { self.fetch_netease(q).await } else { Ok(vec![]) }
         };
-        let (stream, unison, youtube, netease) = tokio::join!(self.fetch_stream(q), self.fetch_unison(q), youtube, netease);
+        // A Bandcamp song is no YouTube video: the sources that go by its id have nothing
+        // for it, and asking would only fail, and keep what the others say off the disk.
+        let by_id = !crate::sources::bandcamp::is_id(q.video_id);
+        let stream = async { if by_id { self.fetch_stream(q).await } else { Ok((Vec::new(), true)) } };
+        let unison = async { if by_id { self.fetch_unison(q).await } else { Ok(Vec::new()) } };
+        let youtube = async { if by_id { youtube.await } else { Ok(None) } };
+        let (stream, unison, youtube, netease) = tokio::join!(stream, unison, youtube, netease);
         let mut sources = Vec::new();
         // Whether every source answered, a "no lyrics" included: what's kept on disk is
         // only what nothing failed to add to.
@@ -911,7 +917,7 @@ impl Client {
             .get(LRCLIB_SEARCH)
             .query(&params)
             // LRCLib asks clients to say who they are.
-            .header(reqwest::header::USER_AGENT, concat!("Aeri/", env!("CARGO_PKG_VERSION"), " (https://github.com/grapedjuice/ytm-rs)"))
+            .header(reqwest::header::USER_AGENT, concat!("Spin/", env!("CARGO_PKG_VERSION"), " (", env!("CARGO_PKG_REPOSITORY"), ")"))
             .timeout(Duration::from_secs(10))
             .send()
             .await?

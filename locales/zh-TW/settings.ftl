@@ -352,7 +352,7 @@ settings-lastfm-allow = 在瀏覽器開啟的 Last.fm 頁面上允許 Spin。
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = 來不及在那頁允許
 settings-lastfm-desc = 把你聽的歌記錄到你的 Last.fm 個人檔案。
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = 這個版本的 Spin 無法使用 Last.fm。
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm 已將你登出，請在設定中重新連線以繼續記錄。
@@ -579,7 +579,7 @@ settings-copy = 複製
 settings-copy-version-tip = 按兩下複製版本
 settings-version-copied = 已複製版本
 settings-log-files = 記錄檔
-settings-log-files-desc = 這次跑的 aeri.log 和上次跑的 aeri.prev.log，回報問題時可以附上。
+settings-log-files-desc = 這次跑的 spin.log 和上次跑的 spin.prev.log，回報問題時可以附上。
 settings-about-lyrics-sources = Better Lyrics API：LRCLIB、QQ、酷狗和 Better Lyrics TTML
 settings-about-themes-credit = 改編自 Better Lyrics 主題商店；每張卡都有標原作者
 settings-background = 背景

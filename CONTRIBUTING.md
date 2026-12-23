@@ -1,4 +1,4 @@
-# Contributing to Aeri
+# Contributing to Spin
 
 Thanks for helping out! Bug reports, ideas, fixes, features and translations are all welcome.
 
@@ -57,7 +57,7 @@ Pull requests get a `size:` label from the lines they change and `area:` labels 
 
 ## Translations
 
-Translations don't need Rust or a build. See [Translating Aeri](TRANSLATING.md).
+Translations don't need Rust or a build. See [Translating Spin](TRANSLATING.md).
 
 ## License
 

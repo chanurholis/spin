@@ -152,7 +152,7 @@ impl Tray {
         self.online.load(Ordering::Relaxed)
     }
 
-    /// Say "Hide Aeri" while the window is on screen, else "Show Aeri".
+    /// Say "Hide Spin" while the window is on screen, else "Show Spin".
     pub fn set_shown(&mut self, shown: bool) {
         if shown == self.shown {
             return;

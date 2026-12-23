@@ -352,7 +352,7 @@ settings-lastfm-allow = อนุญาต Spin บนเพจ Last.fm ที�
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = ไม่ได้รับอนุญาต Last.fm ภายในเวลาที่กำหนด
 settings-lastfm-desc = เลื่อนสิ่งที่คุณเล่นไปยังโปรไฟล์ Last.fm ของคุณ
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = Last.fm ไม่พร้อมใช้งานในบิลด์นี้ของ Spin
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm ออกจากระบบของคุณแล้ว เชื่อมต่ออีกครั้งในการตั้งค่าเพื่อสครอบเบิลต่อ
@@ -579,7 +579,7 @@ settings-copy = คัดลอก
 settings-copy-version-tip = ดับเบิลคลิกเพื่อคัดลอกเวอร์ชัน
 settings-version-copied = คัดลอกเวอร์ชันแล้ว
 settings-log-files = ไฟล์บันทึก
-settings-log-files-desc = aeri.log ของรอบนี้ และ aeri.prev.log ของรอบก่อนหน้า สำหรับแนบไปกับรายงานข้อผิดพลาด
+settings-log-files-desc = spin.log ของรอบนี้ และ spin.prev.log ของรอบก่อนหน้า สำหรับแนบไปกับรายงานข้อผิดพลาด
 settings-about-lyrics-sources = Better Lyrics API: LRCLIB, QQ, KuGou และ Better Lyrics TTML
 settings-about-themes-credit = ดัดแปลงมาจากที่เก็บธีม Better Lyrics การ์ดแต่ละใบให้เครดิตผู้สร้าง
 settings-background = พื้นหลัง

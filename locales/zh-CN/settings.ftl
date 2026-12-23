@@ -352,7 +352,7 @@ settings-lastfm-allow = 允许在浏览器中打开的 Last.fm 页面上使用 S
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = Last.fm 未在规定时间内获得授权
 settings-lastfm-desc = 将您播放的内容记录到您的 Last.fm 个人资料中。
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = 此 Spin 构建中无法使用 Last.fm。
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm 已将您退出登录。请在设置中重新连接以继续记录听歌记录。
@@ -473,7 +473,7 @@ settings-proxy-desc = 发送 Spin 通过代理获取的所有内容：歌曲、�
 settings-proxy-windows-uses = Windows 设置为使用 { $proxy }。
 settings-proxy-windows-none = Windows 未设置为使用代理，因此 Spin 直接连接。
 settings-proxy-environment-sets = 环境设置{ $proxy }。
-settings-proxy-environment-none = 没有设置HTTPS_PROXY或ALL_PROXY，所以Aeri直接连接。
+settings-proxy-environment-none = 没有设置HTTPS_PROXY或ALL_PROXY，所以Spin直接连接。
 settings-windows-proxy = Windows代理
 settings-system-proxy = 系统代理
 settings-proxy-address = 代理地址
@@ -579,7 +579,7 @@ settings-copy = 复制
 settings-copy-version-tip = 双击以复制版本
 settings-version-copied = 已复制版本
 settings-log-files = 日志文件
-settings-log-files-desc = 本次运行的 aeri.log 和上次运行的 aeri.prev.log，可用于附在错误报告中。
+settings-log-files-desc = 本次运行的 spin.log 和上次运行的 spin.prev.log，可用于附在错误报告中。
 settings-about-lyrics-sources = Better Lyrics API：LRCLIB、QQ、KuGou 和 Better Lyrics TTML
 settings-about-themes-credit = 改编自Better Lyrics主题商店；每张卡都归功于其创造者
 settings-background = 背景

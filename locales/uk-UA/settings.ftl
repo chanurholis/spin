@@ -352,7 +352,7 @@ settings-lastfm-allow = Дозвольте доступ для Spin на сто�
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = Last.fm не отримав дозвіл вчасно
 settings-lastfm-desc = Записує прослуховування до вашого профілю Last.fm.
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = Last.fm недоступний у цій збірці Spin.
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm завершив ваш сеанс. Підключіть його знову в налаштуваннях, щоб продовжити скроблінг.
@@ -584,7 +584,7 @@ settings-copy = Копіювати
 settings-copy-version-tip = Двічі натисніть, щоб скопіювати версію
 settings-version-copied = Версію скопійовано
 settings-log-files = Файли журналу
-settings-log-files-desc = aeri.log цього запуску та aeri.prev.log попереднього — щоб додати до звіту про помилку.
+settings-log-files-desc = spin.log цього запуску та spin.prev.log попереднього — щоб додати до звіту про помилку.
 settings-about-lyrics-sources = Better Lyrics API: LRCLIB, QQ, KuGou і Better Lyrics TTML
 settings-about-themes-credit = Адаптовано з магазину тем Better Lyrics. Авторів указано на картках тем.
 settings-background = Тло

@@ -42,7 +42,7 @@ impl Place {
     }
 
     fn new_dir(&self) -> PathBuf {
-        self.music().join("Aeri")
+        self.music().join("Spin")
     }
 
     /// A state with these songs (id and path) recorded, the folder by its old name.
@@ -58,7 +58,7 @@ impl Place {
             index,
             file: self.data().join("downloads.json"),
             folder: self.old(),
-            default_name: DEFAULT_NAMES[1],
+            default_name: "ytm-rs",
             per_list: false,
             per_artist: false,
             file_lyrics: FileLyrics::Synced,
@@ -137,7 +137,7 @@ fn the_whole_folder_takes_its_new_name() {
 
     assert_eq!(carry(&state, &p.data(), &p.music()), Moved::All);
     assert!(!p.old().exists() && p.new_dir().join("empty").is_dir());
-    assert_eq!(p.files().keys().collect::<Vec<_>>(), ["Aeri/Queen/Hits/b.opus", "Aeri/Queen/Hits/cover.jpg", "Aeri/a.m4a", "Aeri/notes.txt", "ytm-rs old/d.m4a"]);
+    assert_eq!(p.files().keys().collect::<Vec<_>>(), ["Spin/Queen/Hits/b.opus", "Spin/Queen/Hits/cover.jpg", "Spin/a.m4a", "Spin/notes.txt", "ytm-rs old/d.m4a"]);
     // Recorded where they are, in memory and on disk, and the others left alone.
     let hits = p.new_dir().join("Queen").join("Hits").join("b.opus");
     for index in [p.saved(), state.read().unwrap().index.clone()] {
@@ -145,7 +145,7 @@ fn the_whole_folder_takes_its_new_name() {
         assert_eq!((&index["c"].path, &index["d"].path), (&elsewhere, &beside));
     }
     // New songs go there, and it isn't offered again.
-    assert_eq!((state.read().unwrap().default_name, &state.read().unwrap().folder), ("Aeri", &p.new_dir()));
+    assert_eq!((state.read().unwrap().default_name, &state.read().unwrap().folder), ("Spin", &p.new_dir()));
     assert_eq!(offer(&state, &p.music()), None);
 }
 
@@ -173,11 +173,11 @@ fn a_folder_thats_there_already_takes_the_files_in_and_keeps_its_own() {
     let after = p.files();
     assert_eq!(contents(&before), contents(&after));
     assert!(!p.old().exists());
-    for (name, text) in before.iter().filter(|(name, _)| name.starts_with("Aeri/")) {
+    for (name, text) in before.iter().filter(|(name, _)| name.starts_with("Spin/")) {
         assert_eq!(&after[name], text, "{name} is as it was");
     }
-    assert_eq!((after["Aeri/Same (3).m4a"].as_str(), after["Aeri/Album/1 (2).m4a"].as_str()), ("old same", "old 1"));
-    assert_eq!((after["Aeri/Odd (2)/4.m4a"].as_str(), after["Aeri/noext (2)"].as_str()), ("old 4", "old noext"));
+    assert_eq!((after["Spin/Same (3).m4a"].as_str(), after["Spin/Album/1 (2).m4a"].as_str()), ("old same", "old 1"));
+    assert_eq!((after["Spin/Odd (2)/4.m4a"].as_str(), after["Spin/noext (2)"].as_str()), ("old 4", "old noext"));
     for (id, text) in [("same", "old same"), ("album", "old 1"), ("more", "old 2"), ("only", "old 3"), ("odd", "old 4"), ("new", "new same")] {
         assert_eq!(text_of(&state, id), text);
         assert_eq!(text_of(&p.restart(), id), text, "{id} on the next start");
@@ -340,9 +340,42 @@ fn its_offered_only_for_the_default_folder_by_its_old_name_with_something_in_it(
     assert_eq!(p.files().keys().collect::<Vec<_>>(), ["ytm-rs/a.m4a"]);
     // A file by the new folder's name.
     state.write().unwrap().folder = p.old();
-    state.write().unwrap().default_name = DEFAULT_NAMES[1];
+    state.write().unwrap().default_name = "ytm-rs";
     write(&p.new_dir(), "a file");
     assert!(!offered());
+}
+
+/// The folder by the name between the first and this one.
+#[test]
+fn a_folder_by_the_later_old_name_moves_too() {
+    let p = Place::new("later");
+    let later = p.music().join("Aeri");
+    let a = write(&later.join("Queen").join("a.m4a"), "a");
+    write(&p.old().join("left.m4a"), "left");
+    let state = p.state(&[("a", a)]);
+    (state.write().unwrap().default_name, state.write().unwrap().folder) = ("Aeri", later.clone());
+    assert_eq!(offer(&state, &p.music()), Some(Offer { from: later, to: p.new_dir() }));
+    assert_eq!(carry(&state, &p.data(), &p.music()), Moved::All);
+    assert_eq!(p.files().keys().collect::<Vec<_>>(), ["Spin/Queen/a.m4a", "ytm-rs/left.m4a"]);
+    assert_eq!(state.read().unwrap().index["a"].path, p.new_dir().join("Queen").join("a.m4a"));
+    assert_eq!(Journal::read(&p.data(), &p.music()).unwrap().name(&p.music()), Some("Spin"));
+}
+
+/// A move to the app's name before this one, cut short before the index was written.
+#[test]
+fn a_move_an_earlier_version_left_is_finished_as_it_was() {
+    let p = Place::new("earlier");
+    let (a, later) = (p.old().join("a.m4a"), p.music().join("Aeri"));
+    write(&later.join("a.m4a"), "a");
+    let state = p.state(&[("a", a.clone())]);
+    Journal { from: p.old(), to: later.clone(), songs: vec![Song { path: a.clone(), from: "a.m4a".into(), to: "a.m4a".into() }], done: false }.write(&p.data()).unwrap();
+    let journal = Journal::read(&p.data(), &p.music()).unwrap();
+    assert!(journal.over() && journal.name(&p.music()) == Some("Aeri"));
+    recover(&state, &p.data(), &p.music());
+    assert_eq!(state.read().unwrap().index["a"].path, later.join("a.m4a"));
+    // Never back to an older name.
+    Journal { from: later, to: p.old(), songs: Vec::new(), done: false }.write(&p.data()).unwrap();
+    assert!(Journal::read(&p.data(), &p.music()).is_none());
 }
 
 #[test]

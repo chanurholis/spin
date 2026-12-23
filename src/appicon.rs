@@ -460,7 +460,11 @@ mod shortcuts {
     /// entry. In its folder then, or beside `own`, where one ends up after going back to a
     /// version from before the rename.
     fn remove_old_copies(user: &Path, common: &Path, own: &Path, exe: &Path, args: &str, changed: &mut Vec<PathBuf>) -> anyhow::Result<()> {
-        for old in [user.join(OLD_NAME).join(OLD_LNK), own.with_file_name(OLD_LNK)] {
+        let olds = OLD_NAMES.iter().flat_map(|name| {
+            let lnk = format!("{name}.lnk");
+            [user.join(name).join(&lnk), own.with_file_name(&lnk)]
+        });
+        for old in olds {
             let replaced = old.strip_prefix(user).is_ok_and(|rel| !common.join(rel).exists());
             if replaced && old.exists() && is_copy(&old, exe, args)? && remove_copy(&old)? {
                 changed.push(old);
@@ -469,9 +473,8 @@ mod shortcuts {
         Ok(())
     }
 
-    /// The Start menu folder and shortcut from before the app was renamed.
-    const OLD_NAME: &str = "ytm-rs";
-    const OLD_LNK: &str = "ytm-rs.lnk";
+    /// The app's earlier names, which its Start menu folder and shortcut had.
+    const OLD_NAMES: [&str; 2] = ["Aeri", "ytm-rs"];
 
     /// The comment on the Start menu copies [`per_user_copies`] makes, so it knows its own.
     const COPY_MARK: &str = "ytm-rs (a copy for this user's app icon)";
@@ -755,8 +758,8 @@ mod shortcuts {
             let (user, common) = (dir.join("user"), dir.join("common"));
             let (exe, wave) = (std::env::current_exe().unwrap(), dir.join("wave.ico"));
             std::fs::write(&wave, b"icon").unwrap();
-            let shared = common.join("Aeri").join("Aeri.lnk");
-            let own = user.join("Aeri").join("Aeri.lnk");
+            let shared = common.join("Spin").join("Spin.lnk");
+            let own = user.join("Spin").join("Spin.lnk");
             let old = user.join("ytm-rs").join("ytm-rs.lnk");
             let run = || {
                 let mut changed = Vec::new();
@@ -787,6 +790,12 @@ mod shortcuts {
             make_link_with(&beside, &exe, Some(&wave), None, Some(COPY_MARK));
             assert_eq!(run(), std::slice::from_ref(&beside));
             assert!(!beside.exists() && shows_icon(&own, &exe, &wave));
+
+            // One by the name between the two goes as well.
+            let aeri = user.join("Aeri").join("Aeri.lnk");
+            make_link_with(&aeri, &exe, Some(&wave), None, Some(COPY_MARK));
+            assert_eq!(run(), std::slice::from_ref(&aeri));
+            assert!(!aeri.parent().unwrap().exists() && own.exists());
 
             // One the user made there stays.
             make_link_with(&old, &exe, Some(&wave), None, Some("My player"));
@@ -885,7 +894,7 @@ mod desktop {
     /// What install.sh's entry says the app's window is, which tells it from one the user made.
     const WM_CLASS: &str = "ytm-rs";
     /// What the entry called the app before it was renamed.
-    const OLD_NAME: &str = "YT Music";
+    const OLD_NAMES: [&str; 2] = ["Aeri", "YT Music"];
     /// Marks a copy of the system's entry as ours, so Classic removes it again.
     const COPY: &str = "X-ytm-rs-Icon-Copy=true";
 
@@ -996,7 +1005,7 @@ mod desktop {
     /// as does every other line, and so does an entry that isn't from install.sh.
     fn up_to_date(desktop: &str) -> String {
         let value = |key: &str| main_group(desktop).find(|l| key_is(l, key)).and_then(|l| l.split_once('=')).map(|(_, v)| v.trim());
-        let (old_name, types) = (value("Name") == Some(OLD_NAME), value("MimeType"));
+        let (old_name, types) = (value("Name").is_some_and(|n| OLD_NAMES.contains(&n)), value("MimeType"));
         let listed: Vec<&str> = types.unwrap_or("").split(';').map(str::trim).filter(|t| !t.is_empty()).collect();
         let missing: Vec<String> = crate::deeplink::SCHEMES.iter().map(|s| format!("x-scheme-handler/{s}")).filter(|t| !listed.contains(&t.as_str())).collect();
         if value("StartupWMClass") != Some(WM_CLASS) || (!old_name && missing.is_empty()) {
@@ -1011,7 +1020,7 @@ mod desktop {
                 in_main = t == "[Desktop Entry]";
                 out.push(line.to_owned());
             } else if in_main && old_name && key_is(line, "Name") {
-                out.push("Name=Aeri".to_owned());
+                out.push("Name=Spin".to_owned());
             } else if in_main && key_is(line, "MimeType") {
                 out.push(types_line.clone());
             } else if in_main && types.is_none() && key_is(line, "Exec") {
@@ -1096,7 +1105,7 @@ mod desktop {
     mod tests {
         use super::*;
 
-        const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=Aeri\nExec=EXE\nIcon=ytm-rs\nStartupWMClass=ytm-rs\nMimeType=x-scheme-handler/ytm-rs;x-scheme-handler/aeri;\n\n[Desktop Action x]\nIcon=other\n";
+        const ENTRY: &str = "[Desktop Entry]\nType=Application\nName=Spin\nExec=EXE\nIcon=ytm-rs\nStartupWMClass=ytm-rs\nMimeType=x-scheme-handler/ytm-rs;x-scheme-handler/aeri;\n\n[Desktop Action x]\nIcon=other\n";
         /// The one install.sh wrote before the app was renamed.
         const OLD_ENTRY: &str = "[Desktop Entry]\nType=Application\nName=YT Music\nExec=EXE\nIcon=ytm-rs\nStartupWMClass=ytm-rs\nMimeType=x-scheme-handler/ytm-rs;\n\n[Desktop Action x]\nIcon=other\n";
 
@@ -1129,9 +1138,10 @@ mod desktop {
         fn an_old_entry_gets_the_name_and_both_links() {
             assert_eq!(up_to_date(OLD_ENTRY), ENTRY);
             assert_eq!(up_to_date(ENTRY), ENTRY);
+            assert_eq!(up_to_date(&ENTRY.replace("Name=Spin\n", "Name=Aeri\n")), ENTRY);
             // The first ones took no links at all.
             let first = "[Desktop Entry]\nName=YT Music\nComment=c\nExec=/h/ytm-rs\nIcon=ytm-rs\nStartupWMClass=ytm-rs\n";
-            let now = "[Desktop Entry]\nName=Aeri\nComment=c\nExec=/h/ytm-rs %u\nMimeType=x-scheme-handler/aeri;x-scheme-handler/ytm-rs;\nIcon=ytm-rs\nStartupWMClass=ytm-rs\n";
+            let now = "[Desktop Entry]\nName=Spin\nComment=c\nExec=/h/ytm-rs %u\nMimeType=x-scheme-handler/aeri;x-scheme-handler/ytm-rs;\nIcon=ytm-rs\nStartupWMClass=ytm-rs\n";
             assert_eq!(up_to_date(first), now);
             assert_eq!(up_to_date(now), now);
         }
@@ -1140,7 +1150,7 @@ mod desktop {
         #[test]
         fn an_old_entry_becomes_the_one_shipped_now() {
             let shipped = include_str!("../linux/ytm-rs.desktop").replace("\r\n", "\n");
-            let old = shipped.replace("Name=Aeri\n", "Name=YT Music\n").replace("x-scheme-handler/aeri;", "");
+            let old = shipped.replace("Name=Spin\n", "Name=YT Music\n").replace("x-scheme-handler/aeri;", "");
             assert_ne!(old, shipped);
             assert_eq!(up_to_date(&old), shipped);
             assert_eq!(up_to_date(&shipped), shipped);

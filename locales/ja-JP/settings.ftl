@@ -204,7 +204,7 @@ settings-reverb-hall = ホール
 settings-reverb-big-hall = 大きなホール
 settings-playback-speed-jam-note = 「一緒に聴く」セッション中は通常の再生速度に戻り、全員が同じ曲を聴けるようにします。
 
-## Sources: audio sources the listener adds themselves, asked for a song before YouTube Music. Aeri comes with none.
+## Sources: audio sources the listener adds themselves, asked for a song before YouTube Music. Spin comes with none.
 
 settings-sources = 音源の取得元
 settings-sources-empty = 独自の音源の取得元を追加すると、そこで利用できる曲を再生できます。Spin 自体は音源の取得元を提供していません。
@@ -426,7 +426,7 @@ settings-lastfm-allow = ブラウザーで開いた Last.fm のページで Spin
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = Last.fm の承認が時間内に完了しませんでした
 settings-lastfm-desc = 再生履歴を Last.fm のプロフィールに送信（スクロブル）します。
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = この Spin のビルドでは Last.fm を利用できません。
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm からログアウトされました。スクロブルを続けるには、設定から再接続してください。
@@ -692,7 +692,7 @@ settings-copy = コピー
 settings-copy-version-tip = ダブルクリックでバージョンをコピー
 settings-version-copied = バージョンをコピーしました
 settings-log-files = ログファイル
-settings-log-files-desc = バグ報告に添付できるログファイルです。今回の起動時の aeri.log と、前回の aeri.prev.log が含まれます。
+settings-log-files-desc = バグ報告に添付できるログファイルです。今回の起動時の spin.log と、前回の spin.prev.log が含まれます。
 settings-about-lyrics-sources = Better Lyrics API: LRCLIB、QQ、KuGou、Better Lyrics TTML
 settings-about-themes-credit = Better Lyrics のテーマストアから移植。各カードに作者を記載しています。
 settings-background = 背景

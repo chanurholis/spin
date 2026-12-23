@@ -30,6 +30,7 @@
           - "src/{airplay,audio,hls,media}/**"
           - src/sing/**
           - "src/{awake,chromecast,destination,heatmap,hook,jsc,m4a,node,opus,quality,sources,sponsorblock,stream,video,webmusic,ytdlp}.rs"
+          - src/sources/**
           - "src/testdata/{flac-16-44.oga,opus.webm,ramp-16-44.flac,ramp-24-48.m4a,ramp-24-96.flac,vorbis.ogg,vorbis.webm}"
           - "src/ui/{ab_loop,hook_preview,playback,queue,resume,seek_wheel,shuffle,sing,volume_wheel}.rs"
           - assets/ejs/**
@@ -39,7 +40,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - "src/{appicon,art,backdrop,bidi,canvas,dock_icon,fullscreen,hotkeys,images,macos,occluded,preset,renderer,rtss,shader,theme,themes_site,tray,trim}.rs"
-          - "src/ui/{arrive,autoscroll,bar_swipe,colorpick,comments,cover_fade,dev,hotkeys,mini,nowplaying,pace,palette,pointer_hide,row_drag,settings_file,shell,theme_store,titlebar,vector,wheel}.rs"
+          - "src/ui/{arrive,autoscroll,bandcamp,bar_swipe,colorpick,comments,cover_fade,dev,hotkeys,mini,nowplaying,pace,palette,pointer_hide,row_drag,settings_file,shell,theme_store,titlebar,turntable,vector,wheel}.rs"
           - src/ui/mini/**
           - assets/themes/**
 

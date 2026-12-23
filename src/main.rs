@@ -450,7 +450,7 @@ fn log_file_path() -> Option<std::path::PathBuf> {
     if cfg!(debug_assertions) {
         return None;
     }
-    Some(data_dir().join("aeri.log"))
+    Some(data_dir().join("spin.log"))
 }
 
 #[cfg(windows)]
@@ -467,16 +467,18 @@ fn hwnd(_: &eframe::CreationContext) -> Option<*mut std::ffi::c_void> {
     None
 }
 
-/// Makes the last run's `aeri.log` in `dir` its `aeri.prev.log`. Versions before the rename
-/// to Aeri called them `ytm-rs.log` and `ytm-rs.prev.log`: after an update the last run's is
-/// kept under the new name, and what's left of the old ones goes, so a stale one isn't sent
-/// with a bug report.
+/// Makes the last run's `spin.log` in `dir` its `spin.prev.log`. Versions by the app's
+/// earlier names called them `aeri.log` or `ytm-rs.log` (and `.prev.log`): after an update
+/// the last run's is kept under the new name, and what's left of the old ones goes, so a
+/// stale one isn't sent with a bug report.
 fn keep_last_log(dir: &std::path::Path) {
-    let (log, old) = (dir.join("aeri.log"), dir.join("ytm-rs.log"));
-    let last = if log.exists() { &log } else { &old };
-    let _ = std::fs::rename(last, dir.join("aeri.prev.log"));
-    let _ = std::fs::remove_file(&old);
-    let _ = std::fs::remove_file(dir.join("ytm-rs.prev.log"));
+    // The newest name first.
+    if let Some(last) = ["spin.log", "aeri.log", "ytm-rs.log"].map(|n| dir.join(n)).iter().find(|p| p.exists()) {
+        let _ = std::fs::rename(last, dir.join("spin.prev.log"));
+    }
+    for old in ["aeri.log", "aeri.prev.log", "ytm-rs.log", "ytm-rs.prev.log"] {
+        let _ = std::fs::remove_file(dir.join(old));
+    }
 }
 
 /// Log to stderr in debug builds; release builds have no console, so log to a file
@@ -700,9 +702,9 @@ mod tests {
     #[test]
     fn startup_error_description_includes_log_path_only_when_present() {
         assert_eq!(startup_error_description("OpenGL 2.0 required", None), "OpenGL 2.0 required");
-        let with_log = startup_error_description("OpenGL 2.0 required", Some(Path::new("/tmp/aeri.log")));
+        let with_log = startup_error_description("OpenGL 2.0 required", Some(Path::new("/tmp/spin.log")));
         assert!(with_log.contains("OpenGL 2.0 required"));
-        assert!(with_log.contains("/tmp/aeri.log"));
+        assert!(with_log.contains("/tmp/spin.log"));
     }
 
     /// The files in a folder that had `before` in it, once a launch has set the last log aside.
@@ -735,26 +737,29 @@ mod tests {
 
     #[test]
     fn the_last_log_before_the_rename_is_kept_under_the_new_name() {
-        let after = after_keep_last_log("old", &[("ytm-rs.log", "last"), ("ytm-rs.prev.log", "before")]);
-        assert_eq!(after, files(&[("aeri.prev.log", "last")]));
+        for name in ["aeri", "ytm-rs"] {
+            let (log, prev) = (format!("{name}.log"), format!("{name}.prev.log"));
+            let after = after_keep_last_log("old", &[(&log, "last"), (&prev, "before")]);
+            assert_eq!(after, files(&[("spin.prev.log", "last")]), "{name}");
+        }
     }
 
     #[test]
     fn old_log_names_go_when_there_is_a_new_one() {
-        let before = [("aeri.log", "last"), ("aeri.prev.log", "before"), ("ytm-rs.log", "old"), ("ytm-rs.prev.log", "older")];
-        assert_eq!(after_keep_last_log("both", &before), files(&[("aeri.prev.log", "last")]));
+        let before = [("spin.log", "last"), ("spin.prev.log", "before"), ("aeri.log", "old"), ("aeri.prev.log", "older"), ("ytm-rs.log", "oldest"), ("ytm-rs.prev.log", "oldest")];
+        assert_eq!(after_keep_last_log("both", &before), files(&[("spin.prev.log", "last")]));
     }
 
     #[test]
     fn each_launch_keeps_the_last_log() {
-        let after = after_keep_last_log("later", &[("aeri.log", "last"), ("aeri.prev.log", "before")]);
-        assert_eq!(after, files(&[("aeri.prev.log", "last")]));
+        let after = after_keep_last_log("later", &[("spin.log", "last"), ("spin.prev.log", "before")]);
+        assert_eq!(after, files(&[("spin.prev.log", "last")]));
     }
 
     #[test]
     fn keeping_the_last_log_leaves_other_files_alone() {
         let others = [("app.ron", "settings"), ("worker.log", "sing"), ("ytm-rs.log.txt", "a copy")];
         let after = after_keep_last_log("others", &[others[0], others[1], ("ytm-rs.log", "last"), others[2]]);
-        assert_eq!(after, files(&[("aeri.prev.log", "last"), others[0], others[1], others[2]]));
+        assert_eq!(after, files(&[others[0], ("spin.prev.log", "last"), others[1], others[2]]));
     }
 }

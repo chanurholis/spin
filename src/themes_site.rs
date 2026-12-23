@@ -170,7 +170,7 @@ pub fn owns(url: &str) -> bool {
 /// not followed to anywhere else.
 pub fn client(wait: Duration) -> reqwest::Result<reqwest::Client> {
     crate::proxy::apply(reqwest::Client::builder())
-        .user_agent(concat!("Aeri/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Spin/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(10))
         .timeout(wait)
         .redirect(reqwest::redirect::Policy::none())

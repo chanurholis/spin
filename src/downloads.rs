@@ -132,9 +132,9 @@ impl State {
 static STATE: LazyLock<RwLock<State>> =
     LazyLock::new(|| RwLock::new(State { index: HashMap::new(), file: PathBuf::new(), folder: music_folder().join(DEFAULT_NAMES[0]), default_name: DEFAULT_NAMES[0], per_list: false, per_artist: false, file_lyrics: FileLyrics::Synced, format: FileFormat::Aac, opus_only: false, gone: HashSet::new(), saved: Vec::new(), by_video: HashMap::new(), moved: HashMap::new() }));
 
-/// The default folder's name in the Music folder, and the one it had before the app was
-/// renamed, which those who have it keep.
-const DEFAULT_NAMES: [&str; 2] = ["Aeri", "ytm-rs"];
+/// The default folder's name in the Music folder, and those it had by the app's earlier
+/// names, the latest first, which those who have one keep.
+const DEFAULT_NAMES: [&str; 3] = ["Spin", "Aeri", "ytm-rs"];
 
 /// The system's Music folder. `YTM_MUSIC_DIR` is another to use, for test runs: without it
 /// they'd be in the listener's own.
@@ -169,17 +169,26 @@ pub fn saved_folder() -> String {
     if st.folder == music_folder().join(st.default_name) { String::new() } else { st.folder.display().to_string() }
 }
 
-/// The default folder's name: the `saved` one, else (the first launch since it has two) the
-/// old one where `music` has a folder by it or songs were saved before. `songs`: every
+/// The default folder's name: the `saved` one, else (the first launch since it has several)
+/// an old one where `music` has a folder by it or songs were saved before. `songs`: every
 /// downloaded file's path, there or not, or `None` if the record of them can't be read.
 fn pick_default_name<'a>(saved: &str, music: &Path, songs: Option<impl Iterator<Item = &'a Path>>) -> &'static str {
-    let [new, old] = DEFAULT_NAMES;
+    let [new, later, first] = DEFAULT_NAMES;
     if let Some(name) = DEFAULT_NAMES.into_iter().find(|n| *n == saved) {
         return name;
     }
-    // Songs only in the new folder are from a launch that ended before it saved the name.
-    let saved_before = songs.is_none_or(|mut s| s.any(|p| !p.starts_with(music.join(new))));
-    if saved_before || music.join(old).is_dir() { old } else { new }
+    let there = |name: &str| music.join(name).is_dir();
+    let Some(songs) = songs else { return if there(later) && !there(first) { later } else { first } };
+    let songs: Vec<&Path> = songs.collect();
+    // Songs only in the later folders are from a launch that ended before it saved the name:
+    // every one since the first rename saves it.
+    if there(first) || songs.iter().any(|p| !p.starts_with(music.join(new)) && !p.starts_with(music.join(later))) {
+        first
+    } else if there(later) || songs.iter().any(|p| p.starts_with(music.join(later))) {
+        later
+    } else {
+        new
+    }
 }
 
 /// What a downloaded file's lyrics tag holds.
@@ -256,11 +265,11 @@ pub fn init(data_dir: &Path, folder: &str, default_name: &str, per_list: bool, f
     let music = music_folder();
     let journal = moving::Journal::read(data_dir, &music);
     // The folder has its new name once a move is over, whether or not the settings were saved since.
-    let default_name = if let Some(j) = journal.as_ref().filter(|j| j.over()) {
-        if j.done && default_name == DEFAULT_NAMES[0] {
+    let default_name = if let Some((j, name)) = journal.as_ref().filter(|j| j.over()).and_then(|j| Some((j, j.name(&music)?))) {
+        if j.done && default_name == name {
             moving::Journal::remove(data_dir);
         }
-        DEFAULT_NAMES[0]
+        name
     } else {
         pick_default_name(default_name, &music, (!unread).then(|| index.values().map(|e| e.path.as_path())))
     };
@@ -2561,24 +2570,32 @@ mod tests {
         let music = std::env::temp_dir().join(format!("ytm-rs-default-folder-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&music);
         std::fs::create_dir_all(&music).unwrap();
-        let (old, new, away) = (music.join("ytm-rs").join("a.m4a"), music.join("Aeri").join("b.m4a"), PathBuf::from("/media/away/ytm-rs/c.m4a"));
+        let (old, new, away) = (music.join("ytm-rs").join("a.m4a"), music.join("Spin").join("b.m4a"), PathBuf::from("/media/away/ytm-rs/c.m4a"));
+        let later = music.join("Aeri").join("d.m4a");
         let pick = |saved: &str, songs: &[&PathBuf]| pick_default_name(saved, &music, Some(songs.iter().map(|p| p.as_path())));
         // Nothing from before: the new name, also after a first run that never saved it.
-        assert_eq!(pick("", &[]), "Aeri");
-        assert_eq!(pick("", &[&new]), "Aeri");
+        assert_eq!(pick("", &[]), "Spin");
+        assert_eq!(pick("", &[&new]), "Spin");
         // Songs recorded, their folder deleted or on a drive that's away, or a record that can't be read.
         assert_eq!(pick("", &[&old]), "ytm-rs");
         assert_eq!(pick("", &[&new, &away]), "ytm-rs");
+        assert_eq!(pick("", &[&new, &later]), "Aeri");
+        assert_eq!(pick("", &[&old, &later]), "ytm-rs");
         assert_eq!(pick_default_name("", &music, None::<std::iter::Empty<&Path>>), "ytm-rs");
         // The folder there, with nothing recorded.
+        std::fs::create_dir_all(music.join("Aeri")).unwrap();
+        assert_eq!((pick("", &[]), pick("", &[&new])), ("Aeri", "Aeri"));
+        assert_eq!(pick_default_name("", &music, None::<std::iter::Empty<&Path>>), "Aeri");
         std::fs::create_dir_all(music.join("ytm-rs")).unwrap();
         assert_eq!(pick("", &[]), "ytm-rs");
         // Settled: whatever comes or goes since.
+        assert_eq!(pick("Spin", &[&old]), "Spin");
         assert_eq!(pick("Aeri", &[&old]), "Aeri");
         std::fs::remove_dir_all(music.join("ytm-rs")).unwrap();
+        std::fs::remove_dir_all(music.join("Aeri")).unwrap();
         assert_eq!(pick("ytm-rs", &[]), "ytm-rs");
         // Not a name of ours: as if none was saved.
-        assert_eq!(pick("../x", &[]), "Aeri");
+        assert_eq!(pick("../x", &[]), "Spin");
         std::fs::remove_dir_all(&music).unwrap();
     }
 

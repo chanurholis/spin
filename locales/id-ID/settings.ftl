@@ -352,7 +352,7 @@ settings-lastfm-allow = Izinkan Spin di halaman Last.fm yang kebuka di browsermu
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = izin Last.fm melewati batas waktu
 settings-lastfm-desc = Scrobble lagu yang kamu putar ke profil Last.fm kamu.
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = Last.fm tidak tersedia di build Spin ini.
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm mengeluarkan Anda. Hubungkan lagi di Pengaturan agar scrobbling tetap berjalan.
@@ -579,7 +579,7 @@ settings-copy = Salin
 settings-copy-version-tip = Klik ganda untuk menyalin versi
 settings-version-copied = Versi disalin
 settings-log-files = Berkas log
-settings-log-files-desc = aeri.log sesi ini dan aeri.prev.log sesi sebelumnya, untuk dilampirkan ke laporan bug.
+settings-log-files-desc = spin.log sesi ini dan spin.prev.log sesi sebelumnya, untuk dilampirkan ke laporan bug.
 settings-about-lyrics-sources = Better Lyrics API: LRCLIB, QQ, KuGou, dan Better Lyrics TTML
 settings-about-themes-credit = Diadaptasi dari toko tema Better Lyrics; tiap kartu mencantumkan pembuatnya
 settings-background = Latar belakang

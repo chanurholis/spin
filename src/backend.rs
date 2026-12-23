@@ -3448,7 +3448,11 @@ impl Backend {
     /// `head_only`: for a prefetch, so a source's file is fetched no further than its start.
     async fn find_stream(&self, video_id: &str, ask: Option<&crate::sources::Song>, head_only: bool, cancel: ytdlp::Cancel<'_>) -> anyhow::Result<Found> {
         // (A source whose file of it stopped, or wasn't it, lately is passed over in `open_from_sources`.)
-        let ask = ask.filter(|_| crate::sources::enabled());
+        // A Bandcamp song plays from its own page whether or not the add-on is on (that
+        // switch is about asking Bandcamp for YouTube's songs) and whatever its card says.
+        let bandcamp = crate::sources::bandcamp::is_id(video_id);
+        let own = bandcamp.then(|| crate::sources::Song { title: video_id.to_owned(), artists: Vec::new(), duration: None });
+        let ask = if bandcamp { ask.or(own.as_ref()) } else { ask.filter(|_| crate::sources::enabled()) };
         for place in places(ask.is_some(), self.audio_cache.load(Ordering::Relaxed) > 0) {
             match place {
                 Place::Download => {

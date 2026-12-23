@@ -1,4 +1,4 @@
-# Aeri lyrics proxy
+# Spin lyrics proxy
 
 A caching proxy in front of the Better Lyrics API. It's a Cloudflare Worker written in Rust
 with [workers-rs](https://github.com/cloudflare/workers-rs). Clients call this worker, which

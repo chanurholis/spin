@@ -1,5 +1,5 @@
 {
-  description = "Aeri, a native YouTube Music client";
+  description = "Spin, a native YouTube Music client";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

@@ -352,7 +352,7 @@ settings-lastfm-allow = Tarayıcınızda açılan Last.fm sayfasında Spin'ye iz
 # After "Last.fm: ", when signing in wasn't allowed on that page in time.
 settings-lastfm-not-allowed = Last.fm için zamanında izin verilmedi
 settings-lastfm-desc = Oynattığınız şeyi Last.fm profilinize scrobble yapın.
-# When this copy of Aeri was built without a Last.fm API key, as builds from source are.
+# When this copy of Spin was built without a Last.fm API key, as builds from source are.
 settings-lastfm-unavailable = Last.fm bu Spin derlemesinde kullanılamıyor.
 # A notice when Last.fm no longer accepts the saved sign-in, for example after an update.
 settings-lastfm-signed-out = Last.fm oturumunuzu kapattı. Scrobble’a devam etmek için Ayarlar’dan yeniden bağlayın.
@@ -579,7 +579,7 @@ settings-copy = Kopyala
 settings-copy-version-tip = Sürümü kopyalamak için çift tıklayın
 settings-version-copied = Sürüm kopyalandı
 settings-log-files = Günlük dosyaları
-settings-log-files-desc = Bir hata raporuna eklemek için bu oturumun aeri.log ve önceki oturumun aeri.prev.log dosyaları.
+settings-log-files-desc = Bir hata raporuna eklemek için bu oturumun spin.log ve önceki oturumun spin.prev.log dosyaları.
 settings-about-lyrics-sources = Better Lyrics API: LRCLIB, QQ, KuGou ve Better Lyrics TTML
 settings-about-themes-credit = Better Lyrics tema mağazasından uyarlanmıştır; her kart yaratıcılarına kredi verir
 settings-background = Arkaplan

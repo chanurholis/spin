@@ -37,7 +37,7 @@ trap 'rm -rf "$work"' EXIT
 pkg=$work/pkg
 
 install -Dm755 "$bin" "$pkg/usr/lib/ytm-rs/ytm-rs"
-echo "Installed from the .deb. This file has Aeri tell you about new versions instead of updating itself." > "$pkg/usr/lib/ytm-rs/deb.txt"
+echo "Installed from the .deb. This file has Spin tell you about new versions instead of updating itself." > "$pkg/usr/lib/ytm-rs/deb.txt"
 mkdir -p "$pkg/usr/bin"
 ln -s ../lib/ytm-rs/ytm-rs "$pkg/usr/bin/ytm-rs"
 install -Dm644 "$root/linux/ytm-rs.desktop" "$pkg/usr/share/applications/ytm-rs.desktop"
@@ -72,12 +72,12 @@ Depends: $depends
 Recommends: pulseaudio-utils
 Section: sound
 Priority: optional
-Homepage: https://github.com/grapedjuice/ytm-rs
-Description: Aeri, a native YouTube Music client
- A fast, native YouTube Music client. It used to be called ytm-rs.
+Homepage: https://github.com/chanurholis/spin
+Description: Spin, a native YouTube Music client
+ A fast, native YouTube Music client. A fork of Aeri, once called ytm-rs.
 EOF
 
 mkdir -p "$out"
-deb="$out/aeri_${filever}_$arch.deb"
+deb="$out/spin_${filever}_$arch.deb"
 dpkg-deb --build --root-owner-group "$pkg" "$deb"
 echo "Built $deb"

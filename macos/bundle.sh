@@ -1,5 +1,5 @@
 #!/bin/sh
-# Make ytm-rs.app, which macOS shows as Aeri (InfoPlist.strings), from a built binary:
+# Make ytm-rs.app, which macOS shows as Spin (InfoPlist.strings), from a built binary:
 #   macos/bundle.sh target/release/ytm-rs 0.2.24 out [portable]
 # With `portable`, the app keeps its data in a folder beside itself (see portable.txt).
 # The app is signed ad hoc (there's no Developer ID), so macOS asks before its first

@@ -1,5 +1,5 @@
 //! The downloads folder moved to the app's new name, once the listener says so:
-//! `Music\ytm-rs` to `Music\Aeri`, with every file in it.
+//! `Music\Aeri` or `Music\ytm-rs` to `Music\Spin`, with every file in it.
 //!
 //! The index has each song's whole path, so what's on disk and what's recorded can't change
 //! in one go, and the app can be closed or killed between any two steps. The order, and what
@@ -66,13 +66,14 @@ pub(super) fn offer(state: &RwLock<State>, music: &Path) -> Option<Offer> {
 }
 
 fn survey(state: &RwLock<State>, music: &Path) -> Option<Survey> {
-    let [to, from] = DEFAULT_NAMES.map(|n| music.join(n));
-    let paths: HashSet<PathBuf> = {
+    let to = music.join(DEFAULT_NAMES[0]);
+    let (from, paths): (PathBuf, HashSet<PathBuf>) = {
         let st = state.read().unwrap();
-        if st.default_name != DEFAULT_NAMES[1] || !same_dir(&st.folder, &from) {
+        let from = music.join(st.default_name);
+        if st.default_name == DEFAULT_NAMES[0] || !same_dir(&st.folder, &from) {
             return None;
         }
-        st.index.values().map(|e| e.path.clone()).collect()
+        (from, st.index.values().map(|e| e.path.clone()).collect())
     };
     let link = std::fs::symlink_metadata(&from).ok()?.is_symlink();
     // A link to a folder that's away fails here too. What a file manager leaves in a folder
@@ -155,15 +156,20 @@ pub(super) struct Journal {
 
 impl Journal {
     /// The journal there is, if it's of a move between the folders in `music`, with what can
-    /// be trusted in it.
+    /// be trusted in it. Also one an earlier version left, to the name the app had then.
     pub(super) fn read(data_dir: &Path, music: &Path) -> Option<Self> {
         let mut journal: Self = serde_json::from_slice(&std::fs::read(data_dir.join(JOURNAL)).ok()?).ok()?;
-        let [to, from] = DEFAULT_NAMES.map(|n| music.join(n));
-        if !same_dir(&journal.from, &from) || !same_dir(&journal.to, &to) {
+        let to = journal.name(music)?;
+        if !DEFAULT_NAMES.iter().skip_while(|n| **n != to).skip(1).any(|n| same_dir(&journal.from, &music.join(n))) {
             return None;
         }
         journal.songs.retain(|s| plain(&s.from) && plain(&s.to));
         Some(journal)
+    }
+
+    /// The default name of the folder it moves to.
+    pub(super) fn name(&self, music: &Path) -> Option<&'static str> {
+        DEFAULT_NAMES.into_iter().find(|n| same_dir(&self.to, &music.join(n)))
     }
 
     /// Put it on disk, in place of any before it, whole or not at all.

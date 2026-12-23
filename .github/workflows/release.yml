@@ -3,7 +3,7 @@ name: Release
 # Builds an installer and a portable download for every platform from the tagged source:
 # Windows (setup exe and portable zip, x64 and ARM64), Linux (install.sh tarball, .deb, .rpm, AppImage,
 # portable tarball, and an Arch .pkg.tar.zst when it builds) and macOS (disk image and portable zip, Apple silicon and Intel), then attaches them all to the GitHub release for that tag,
-# each under two names: aeri-..., and ytm-rs-..., the app's name before, which copies from
+# each under two names: spin-..., and ytm-rs-..., the app's name before, which copies from
 # then update from. Only the AppImage, .rpm and Arch package may be missing.
 # Releases are written as drafts (with notes) and published here only once every
 # file is attached, so the app's updater, which reads the published releases, never
@@ -128,15 +128,15 @@ jobs:
           $out = "installer\Output\portable${{ matrix.suffix }}"
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item "${{ matrix.bin }}\ytm-rs.exe", installer\portable.txt, README.md, LICENSE $out
-          & "$env:SystemRoot\System32\tar.exe" -a -c -f "installer\Output\aeri-portable-$env:VERSION${{ matrix.suffix }}.zip" -C $out ytm-rs.exe portable.txt README.md LICENSE
+          & "$env:SystemRoot\System32\tar.exe" -a -c -f "installer\Output\spin-portable-$env:VERSION${{ matrix.suffix }}.zip" -C $out ytm-rs.exe portable.txt README.md LICENSE
           if ($LASTEXITCODE) { exit 1 }
 
       - uses: actions/upload-artifact@v5
         with:
           name: windows-${{ matrix.name }}
           path: |
-            installer/Output/aeri-setup-${{ env.VERSION }}${{ matrix.suffix }}.exe
-            installer/Output/aeri-portable-${{ env.VERSION }}${{ matrix.suffix }}.zip
+            installer/Output/spin-setup-${{ env.VERSION }}${{ matrix.suffix }}.exe
+            installer/Output/spin-portable-${{ env.VERSION }}${{ matrix.suffix }}.zip
           if-no-files-found: error
 
   linux:
@@ -177,26 +177,26 @@ jobs:
       # have the license of the OpenSSL built into the binary.
       - name: Build tarballs
         run: |
-          dir="aeri-$VERSION-linux-x86_64"
+          dir="spin-$VERSION-linux-x86_64"
           mkdir -p "out/$dir"
           cp target/release/ytm-rs linux/install.sh linux/ytm-rs.desktop README.md LICENSE linux/LICENSE-openssl.txt "out/$dir/"
           cp assets/icon/icon.png "out/$dir/ytm-rs.png"
           chmod 755 "out/$dir/ytm-rs" "out/$dir/install.sh"
           tar -czf "out/$dir.tar.gz" -C out "$dir"
-          dir="aeri-portable-$VERSION-linux-x86_64"
+          dir="spin-portable-$VERSION-linux-x86_64"
           mkdir -p "out/$dir"
           cp target/release/ytm-rs linux/portable.txt README.md LICENSE linux/LICENSE-openssl.txt "out/$dir/"
           chmod 755 "out/$dir/ytm-rs"
           tar -czf "out/$dir.tar.gz" -C out "$dir"
 
-      # The .deb (aeri_<version>_amd64.deb, a nightly's as <version>+nightly.<date>, the
+      # The .deb (spin_<version>_amd64.deb, a nightly's as <version>+nightly.<date>, the
       # version as copies before 0.4.1 look for it; see linux/deb.sh),
       # which installs over the last one. It tells you about new versions rather than
       # updating itself.
       - name: Build the .deb
         run: sh linux/deb.sh target/release/ytm-rs "$VERSION" out
 
-      # The AppImage (aeri-<version>-linux-x86_64.AppImage): the same binary in one
+      # The AppImage (spin-<version>-linux-x86_64.AppImage): the same binary in one
       # file, on the system's libraries as the tarballs are. It tells you about new
       # versions rather than updating itself. appimagetool and the runtime it puts in
       # front are pinned and checked. If this fails, the release goes ahead without it.
@@ -216,7 +216,7 @@ jobs:
           chmod 755 tools/appimagetool
           APPIMAGETOOL=$PWD/tools/appimagetool APPIMAGE_RUNTIME=$PWD/tools/runtime APPIMAGE_RUNTIME_LICENSE=$PWD/tools/runtime.LICENSE APPIMAGE_RUNTIME_TAG=$RUNTIME_TAG             sh linux/appimage.sh target/release/ytm-rs "$VERSION" out
 
-      # The .rpm (aeri-<version>-1.x86_64.rpm, a nightly's as <version>.nightly.<date>;
+      # The .rpm (spin-<version>-1.x86_64.rpm, a nightly's as <version>.nightly.<date>;
       # see linux/rpm.sh) for Fedora, openSUSE and their derivatives: the same binary,
       # packaged in fedora:latest, then installed in a clean one to check that every
       # library it asks for is found; only then does it join the other files. It tells you
@@ -229,17 +229,17 @@ jobs:
             sh -c 'dnf install -yq rpm-build && sh linux/rpm.sh target/release/ytm-rs "$0" rpm-out' "$VERSION"
           docker run --rm -v "$PWD/rpm-out:/out:ro" fedora:latest \
             sh -c 'dnf install -yq /out/*.rpm && libs=$(ldd /usr/lib/ytm-rs/ytm-rs) && ! echo "$libs" | grep "not found"'
-          cp rpm-out/aeri-*.x86_64.rpm out/
+          cp rpm-out/spin-*.x86_64.rpm out/
 
       - uses: actions/upload-artifact@v5
         with:
           name: linux
           path: |
-            out/aeri-${{ env.VERSION }}-linux-x86_64.tar.gz
-            out/aeri-portable-${{ env.VERSION }}-linux-x86_64.tar.gz
-            out/aeri_*_amd64.deb
-            out/aeri-*.x86_64.rpm
-            out/aeri-${{ env.VERSION }}-linux-x86_64.AppImage
+            out/spin-${{ env.VERSION }}-linux-x86_64.tar.gz
+            out/spin-portable-${{ env.VERSION }}-linux-x86_64.tar.gz
+            out/spin_*_amd64.deb
+            out/spin-*.x86_64.rpm
+            out/spin-${{ env.VERSION }}-linux-x86_64.AppImage
           if-no-files-found: error
 
   # Built on archlinux:latest, which moves under it: if this fails, the release and the
@@ -260,7 +260,7 @@ jobs:
 
       # Build against Arch's current libraries, rather than repackaging the
       # Ubuntu binary. makepkg produces a pacman-installable .pkg.tar.zst
-      # (aeri-<version>-1-x86_64.pkg.tar.zst, a nightly's as <version>.nightly.<date>, the
+      # (spin-<version>-1-x86_64.pkg.tar.zst, a nightly's as <version>.nightly.<date>, the
       # version as copies before 0.4.1 look for it; see linux/arch.sh),
       # which tells you about new versions rather than updating itself.
       - name: Build the Arch package
@@ -274,7 +274,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: arch
-          path: out/aeri-*-x86_64.pkg.tar.zst
+          path: out/spin-*-x86_64.pkg.tar.zst
           if-no-files-found: error
           compression-level: 0
 
@@ -323,17 +323,17 @@ jobs:
         run: |
           bin="target/$ARCH-apple-darwin/release/ytm-rs"
           stage="out/dmg-$ARCH"
-          dmg="out/aeri-setup-$VERSION-macos-$ARCH.dmg"
+          dmg="out/spin-setup-$VERSION-macos-$ARCH.dmg"
           mkdir -p "$stage"
           sh macos/bundle.sh "$bin" "$VERSION" "$stage"
           ln -s /Applications "$stage/Applications"
           # hdiutil on the hosted runners sometimes fails with "Resource busy"; retry.
           for try in 1 2 3; do
-            hdiutil create -volname "Aeri" -srcfolder "$stage" -ov -format UDZO "$dmg" && break
+            hdiutil create -volname "Spin" -srcfolder "$stage" -ov -format UDZO "$dmg" && break
             sleep 10
           done
           [ -f "$dmg" ]
-          dir="aeri-portable-$VERSION-macos-$ARCH"
+          dir="spin-portable-$VERSION-macos-$ARCH"
           mkdir -p "out/$dir"
           sh macos/bundle.sh "$bin" "$VERSION" "out/$dir" portable
           cp README.md LICENSE "out/$dir/"
@@ -343,8 +343,8 @@ jobs:
         with:
           name: macos-${{ matrix.arch }}
           path: |
-            out/aeri-setup-${{ env.VERSION }}-macos-${{ matrix.arch }}.dmg
-            out/aeri-portable-${{ env.VERSION }}-macos-${{ matrix.arch }}.zip
+            out/spin-setup-${{ env.VERSION }}-macos-${{ matrix.arch }}.dmg
+            out/spin-portable-${{ env.VERSION }}-macos-${{ matrix.arch }}.zip
           if-no-files-found: error
 
   # Waits for the Arch package, but goes ahead without it if it failed.
@@ -383,7 +383,7 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" files/* --clobber
             gh release edit "$GITHUB_REF_NAME" --draft=false --latest="$([ -n "$HOLD_LATEST" ] && echo false || echo true)"
           else
-            gh release create "$GITHUB_REF_NAME" files/* --draft --title "Aeri ${GITHUB_REF_NAME#v}" --notes ""
+            gh release create "$GITHUB_REF_NAME" files/* --draft --title "Spin ${GITHUB_REF_NAME#v}" --notes ""
           fi
 
   nightly:
@@ -432,7 +432,7 @@ jobs:
             fi
           } > notes.md
           cat notes.md
-          gh release create "$tag" files/* --draft --prerelease --target "$GITHUB_SHA" --title "Aeri $VERSION" --notes-file notes.md
+          gh release create "$tag" files/* --draft --prerelease --target "$GITHUB_SHA" --title "Spin $VERSION" --notes-file notes.md
           gh release edit "$tag" --draft=false --prerelease
 
       # The newest few nightlies are plenty; delete the rest, tags too.
