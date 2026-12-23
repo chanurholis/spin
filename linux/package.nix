@@ -20,6 +20,7 @@
   libxi,
   libxrandr,
   openssl,
+  sqlite,
   pulseaudio,
   vulkan-loader,
   wayland,
@@ -63,6 +64,8 @@ rustPlatform.buildRustPackage {
     libxi
     libxrandr
     openssl
+    # The sandboxed build links the system SQLite, not the copy rusqlite bundles.
+    sqlite
     vulkan-loader
     wayland
     webkitgtk_4_1
