@@ -95,6 +95,10 @@ rustPlatform.buildRustPackage {
   # nixpkgs' OpenSSL, not the copy the other Linux builds compile in (Cargo.toml).
   env.OPENSSL_NO_VENDOR = "1";
 
+  # The build sandbox resolves "localhost" but not "LocalHost." (a trailing dot), which
+  # this test looks up; it passes everywhere else, so it's left out here.
+  checkFlags = [ "--skip" "the_proxys_own_name_may_lead_home" ];
+
   postInstall = ''
     install -Dm644 linux/ytm-rs.desktop $out/share/applications/ytm-rs.desktop
     install -Dm644 assets/icon/icon.png $out/share/icons/hicolor/256x256/apps/ytm-rs.png
