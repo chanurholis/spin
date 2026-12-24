@@ -1186,6 +1186,14 @@ fn refresh_button(ui: &mut Ui) -> egui::Response {
     resp
 }
 
+/// The top row's round buttons at its right end (the account's, and the source switch left of
+/// it), the space between them, and what they take together with the gap to the search box.
+const TOP_BUTTON: f32 = 36.0;
+const TOP_BUTTON_GAP: f32 = 8.0;
+const TOP_BUTTONS_W: f32 = 2.0 * TOP_BUTTON + TOP_BUTTON_GAP + 14.0;
+/// The search box at its narrowest: in the smallest window it gives way to the buttons.
+const SEARCH_MIN: f32 = 120.0;
+
 /// Leading space before the search box and its width: `(lead, width)`.
 ///
 /// Off, the box sits beside the navigation controls. On, it centers in `row` (or within the
@@ -1330,16 +1338,15 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         }
         ui.add_space(12.0);
 
-        // Room for the account button, and the window buttons when they're over this row;
-        // in a narrow window the box gives way rather than run under them.
-        let reserve = if in_notch { 0.0 } else { 50.0 } + super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0);
-        let narrowest = if super::titlebar::custom() { 120.0 } else { 240.0 };
+        // Room for the account button and the source switch, and the window buttons when
+        // they're over this row; in a narrow window the box gives way rather than run under them.
+        let reserve = if in_notch { 0.0 } else { TOP_BUTTONS_W } + super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0);
         let sl = &app.look().app.search_look;
         let (lead, width) = search_box_layout(
             ui.max_rect().x_range(),
             ui.cursor().left(),
             reserve,
-            (narrowest, sl.max_px),
+            (SEARCH_MIN, sl.max_px),
             tb.capsule_px,
             app.centered_search_bar,
         );
@@ -1509,10 +1516,10 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.add_space(super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0));
             if !in_notch {
-                let (r, resp) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::click());
-                account_button(app, ui, r, resp, 18.0);
-                ui.add_space(4.0);
-                let (r, resp) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::click());
+                let (r, resp) = ui.allocate_exact_size(Vec2::splat(TOP_BUTTON), Sense::click());
+                account_button(app, ui, r, resp, TOP_BUTTON / 2.0);
+                ui.add_space(TOP_BUTTON_GAP - ui.spacing().item_spacing.x);
+                let (r, resp) = ui.allocate_exact_size(Vec2::splat(TOP_BUTTON), Sense::click());
                 super::bandcamp::switch(app, ui, r, resp);
             }
             if app.loading {
@@ -3697,6 +3704,23 @@ mod tests {
         let (lead, w) = search_box_layout(egui::Rangef::new(28.0, 528.0), 168.0, 70.0, (240.0, 460.0), None, false);
         assert_eq!(lead, 0.0);
         assert_eq!(w, 290.0);
+    }
+
+    /// In the smallest window, beside the widest sidebar it allows, the box ends before the
+    /// source switch and the account button rather than run under them.
+    #[test]
+    fn the_search_box_leaves_the_top_buttons_their_room() {
+        let window = crate::MIN_SIZE[0];
+        let side = fitted_sidebar_w(Some(300.0), super::SIDEBAR_W, window - super::QUEUE_PAGE_MIN);
+        let row = egui::Rangef::new(side + 28.0, window);
+        for centered in [false, true] {
+            // After the three navigation buttons.
+            let left = row.min + 140.0;
+            let (lead, w) = search_box_layout(row, left, super::TOP_BUTTONS_W + 20.0, (super::SEARCH_MIN, 460.0), None, centered);
+            let switch = row.max - 20.0 - 2.0 * super::TOP_BUTTON - super::TOP_BUTTON_GAP;
+            assert!(left + lead + w < switch, "{} {switch}", left + lead + w);
+            assert!(w > super::SEARCH_MIN, "{w}");
+        }
     }
 
     /// The sidebar's cover play button is the middle of the cover, clear of its rim, so the
