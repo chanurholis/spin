@@ -283,7 +283,9 @@ jobs:
   macos:
     needs: prepare
     if: needs.prepare.outputs.skip != 'true'
-    runs-on: macos-14
+    # A fixed version, as macos-latest's runners can be short; GitHub drops old ones
+    # (macos-14 is gone), so it has to move up now and then.
+    runs-on: macos-15
     strategy:
       matrix:
         arch: [aarch64, x86_64]
