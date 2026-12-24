@@ -35,7 +35,10 @@
       $$(`[data-size="${os}"]`).forEach((el) => (el.textContent = `${(f.size / 1048576).toFixed(1)} MB`));
     };
     // Macs default to Apple silicon, Windows to x64; Chromium reports the CPU and corrects it.
-    // Linux keeps the releases page: its card names formats that no single file matches.
+    // Linux downloads the AppImage, the one file that runs anywhere; the installer
+    // tarball stands in if a release has no AppImage. Other formats (.deb, .rpm,
+    // Arch) stay on the releases page, linked below the cards.
+    file("linux", find(/-linux-x86_64\.AppImage$/i) || find(/^spin-[\d.]+-linux-x86_64\.tar\.gz$/i));
     file("windows", find(/setup-[\d.]+\.exe$/i));
     file("macos", find(/setup-[\d.]+-macos-aarch64\.dmg$/i));
     navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).then((h) => {

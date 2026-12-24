@@ -10,17 +10,16 @@
     <a href="https://github.com/chanurholis/spin/releases"><img src="https://img.shields.io/github/downloads/chanurholis/spin/total?style=flat-square&color=ff4e45" alt="Downloads"></a>
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-333?style=flat-square" alt="Platforms">
     <a href="LICENSE"><img src="https://img.shields.io/github/license/chanurholis/spin?style=flat-square&color=333" alt="License: GPL-3.0"></a>
-    <a href="https://ko-fi.com/grapedjuice"><img src="https://img.shields.io/badge/Ko--fi-support%20Aeri-ff4e45?style=flat-square&logo=kofi&logoColor=white" alt="Support Aeri on Ko-fi"></a>
-    <a href="https://discord.gg/wj9ycNgHV6"><img src="https://img.shields.io/badge/Discord-Aeri-5865f2?style=flat-square&logo=discord&logoColor=white" alt="Join the Aeri Discord"></a>
+    <a href="https://spin-music.vercel.app"><img src="https://img.shields.io/badge/Website-spin--music.vercel.app-d7263d?style=flat-square" alt="Spin website"></a>
   </p>
 
   <p>
+    <a href="https://spin-music.vercel.app">Website</a> ·
     <a href="https://github.com/chanurholis/spin/releases/latest">Download</a> ·
     <a href="#features">Features</a> ·
     <a href="#installation">Installation</a> ·
     <a href="#building-from-source">Build from source</a> ·
-    <a href="https://github.com/grapedjuice/ytm-rs/discussions">Aeri discussions</a> ·
-    <a href="https://discord.gg/wj9ycNgHV6">Aeri Discord</a>
+    <a href="https://github.com/chanurholis/spin/issues">Issues</a>
   </p>
 </div>
 
@@ -276,7 +275,9 @@ The relay in `server/` is a separate Cloudflare Worker, also in Rust ([workers-r
 
 ## Contributing
 
-Found a bug or have an idea? [Open an issue](https://github.com/grapedjuice/ytm-rs/issues). Questions, or a setup to show off? Head to [Discussions](https://github.com/grapedjuice/ytm-rs/discussions), or chat with us on [Discord](https://discord.gg/wj9ycNgHV6). Pull requests are welcome: see [Contributing to Spin](CONTRIBUTING.md) for how. So are translations: see [Translating Spin](TRANSLATING.md).
+Found a bug in Spin or have an idea for it? [Open an issue](https://github.com/chanurholis/spin/issues) in this repository. Pull requests are welcome: see [Contributing to Spin](CONTRIBUTING.md) for how. So are translations: see [Translating Spin](TRANSLATING.md).
+
+Spin is a fork of Aeri, and its upstream community lives elsewhere: [Aeri discussions](https://github.com/grapedjuice/ytm-rs/discussions) and the [Aeri Discord](https://discord.gg/wj9ycNgHV6) belong to the upstream Aeri project, as does its [Ko-fi](https://ko-fi.com/grapedjuice) — supporting Aeri there supports the project Spin is built on.
 
 ## License
 
@@ -295,20 +296,20 @@ Spin is licensed under [GPL-3.0](LICENSE), as is Aeri, which it is a fork of.
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=grapedjuice%2Fytm-rs&type=date&legend=bottom-right">
+<a href="https://www.star-history.com/?repos=chanurholis%2Fspin&type=date&legend=bottom-right">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=grapedjuice/ytm-rs&type=date&theme=dark&legend=bottom-right" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=grapedjuice/ytm-rs&type=date&legend=bottom-right" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=grapedjuice/ytm-rs&type=date&legend=bottom-right" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=chanurholis/spin&type=date&theme=dark&legend=bottom-right" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=chanurholis/spin&type=date&legend=bottom-right" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=chanurholis/spin&type=date&legend=bottom-right" />
  </picture>
 </a>
 
 ## Contributors
 
-Thanks to everyone who has sent code, features and fixes to Aeri, which Spin is a fork of.
+Thanks to everyone who has sent code, features and fixes to Spin, and to Aeri, which Spin is a fork of.
 
-<a href="https://github.com/grapedjuice/ytm-rs/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=grapedjuice/ytm-rs&columns=20&max=60" alt="Contributors" />
+<a href="https://github.com/chanurholis/spin/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=chanurholis/spin&columns=20&max=60" alt="Spin contributors" />
 </a>
 
-See everyone on the [contributors page](https://github.com/grapedjuice/ytm-rs/graphs/contributors).
+See everyone on Spin's [contributors page](https://github.com/chanurholis/spin/graphs/contributors), and the upstream authors on [Aeri's contributors page](https://github.com/grapedjuice/ytm-rs/graphs/contributors).
