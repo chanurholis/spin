@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://aerimusic.app/</loc>
+    <loc>https://spin-music.vercel.app/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <image:image><image:loc>https://aerimusic.app/img/app/turntable-1600.webp</image:loc></image:image>
-    <image:image><image:loc>https://aerimusic.app/img/app/jp-1600.webp</image:loc></image:image>
-    <image:image><image:loc>https://aerimusic.app/img/app/bandcamp-1600.webp</image:loc></image:image>
+    <image:image><image:loc>https://spin-music.vercel.app/img/app/turntable-1600.webp</image:loc></image:image>
+    <image:image><image:loc>https://spin-music.vercel.app/img/app/jp-1600.webp</image:loc></image:image>
+    <image:image><image:loc>https://spin-music.vercel.app/img/app/bandcamp-1600.webp</image:loc></image:image>
   </url>
 </urlset>
