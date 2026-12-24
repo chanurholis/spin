@@ -2,6 +2,11 @@
 (() => {
   const $$ = (s) => document.querySelectorAll(s);
 
+  // Count download clicks in Google Analytics, by platform.
+  $$("[data-os]").forEach((a) => a.addEventListener("click", () => {
+    if (window.gtag) gtag("event", "download_click", { platform: a.dataset.os, link_url: a.href });
+  }));
+
   $$("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(document.querySelector(btn.dataset.copy).textContent); btn.textContent = "Copied"; }
     catch { btn.textContent = "Select and copy"; }
