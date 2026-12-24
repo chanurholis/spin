@@ -25,6 +25,17 @@ const RPM_33: f32 = 100.0 / 3.0;
 const RPM_45: f32 = 45.0;
 /// The deck's width to its depth, as a direct-drive deck's plinth.
 const ASPECT: f32 = 1.28;
+/// The smooth rim of a record outside its first groove (points).
+const RIM: f32 = 3.0;
+/// How far off the first groove the stylus may be set down and still be at its start:
+/// inward, as on a record's lead-in, and outward past the edge (points).
+const LEAD_IN: f32 = 3.0;
+const PAST_EDGE: f32 = 12.0;
+/// How near (s) the music is to where the stylus was set down to be there, and how long a
+/// seek to it may take before the arm shows where the music is all the same: a long song's
+/// waits on its download.
+const CUE_NEAR: f32 = 1.0;
+const CUE_WAIT: f64 = 30.0;
 /// How long the crate may take before it's asked for again (s).
 const STALE: f64 = 30.0;
 
@@ -88,8 +99,14 @@ pub struct Deck {
     /// The arm's angle as drawn, and while it's held, the angle under the pointer.
     arm: Option<f32>,
     held: Option<f32>,
-    /// Where the stylus was set down, 0 the record's edge to 1 its run-out, till the music is there.
+    /// How far (radians) the head was from the pointer that took hold of it, kept while it's
+    /// held so that the stylus goes where it's aimed.
+    grip: f32,
+    /// Where the stylus was set down, 0 the record's first groove to 1 its run-out, till the
+    /// music is there.
     cue: Option<f32>,
+    /// When the music was sent there, while it's on its way.
+    sought: Option<f64>,
     /// YouTube Music's genres with their records, as `Req::Crate` brought them, and when
     /// they were asked for while that's on its way.
     bins: Option<Vec<(String, Vec<Record>)>>,
@@ -165,7 +182,7 @@ pub(super) fn page(app: &mut App, ui: &mut Ui, now: f64) {
         ui.add_space(22.0);
         rack(app, &mut deck, ui, now, 420.0);
     }
-    sync(app, &mut deck);
+    sync(app, &mut deck, now);
     app.deck = deck;
 }
 
@@ -235,7 +252,7 @@ fn progress(app: &App, r: &Record) -> f32 {
 
 /// The deck's state to the music: starting the record, pausing, resuming, where the
 /// stylus was set down, and its speed.
-fn sync(app: &mut App, deck: &mut Deck) {
+fn sync(app: &mut App, deck: &mut Deck, now: f64) {
     let sounding = deck.motor && deck.down && deck.held.is_none() && deck.record.is_some();
     if sounding != deck.sounding {
         deck.sounding = sounding;
@@ -245,21 +262,11 @@ fn sync(app: &mut App, deck: &mut Deck) {
             _ => {}
         }
     }
-    // Set down mid-way: to its song once the record's songs are in, then into it once it plays.
-    if let Some(f) = deck.cue
-        && sounding
-        && deck.record.as_ref().is_some_and(|r| loaded(app, r))
-        && !app.queue.entries.is_empty()
-    {
-        let (i, within) = locate(&lengths(app), f);
-        if app.queue.index != Some(i) {
-            app.actions.push(Action::QueueJump(i));
-        } else if app.audio.status.started(app.generation)
-            && let Some(d) = app.audio.status.duration()
-        {
-            app.actions.push(Action::Seek(within * d.as_secs_f32()));
-            deck.cue = None;
-        }
+    if sounding && deck.record.as_ref().is_some_and(|r| loaded(app, r)) && !app.queue.entries.is_empty() {
+        let status = &app.audio.status;
+        let song = status.duration().filter(|_| status.started(app.generation)).map(|d| (status.position_smooth().as_secs_f32(), d.as_secs_f32()));
+        let to = follow_cue(deck, &lengths(app), app.queue.index, song, now);
+        app.actions.extend(to);
     }
     // While it plays, how it sounds is the deck's: its speed with the pitch going along, as
     // a record's does, nothing transposed. The fader at 0 at the record's own speed is the
@@ -273,6 +280,34 @@ fn sync(app: &mut App, deck: &mut Deck) {
             app.tempo_on = true;
         }
     }
+}
+
+/// What takes the music to where the stylus was set down, if it's still to be taken there:
+/// to that song of the record's (their `lengths`), then into it once it plays. `index` is
+/// the song that's on, `song` how far it is and its length (s) once it plays.
+fn follow_cue(deck: &mut Deck, lengths: &[f32], index: Option<usize>, song: Option<(f32, f32)>, now: f64) -> Option<Action> {
+    let (i, within) = locate(lengths, deck.cue?);
+    // A song just started, set down at its start, is there already: nothing to seek.
+    let there = song.is_some_and(|(at, len)| (at - within * len).abs() < CUE_NEAR);
+    if let Some(sought) = deck.sought {
+        // The arm stays where it was set down till the music has got there, rather than swing
+        // back to where the music was. A song that's ended since isn't gone back to.
+        if there || index != Some(i) || now - sought > CUE_WAIT {
+            deck.cue = None;
+            deck.sought = None;
+        }
+        return None;
+    }
+    if index != Some(i) {
+        return Some(Action::QueueJump(i));
+    }
+    let (_, len) = song?;
+    if there {
+        deck.cue = None;
+        return None;
+    }
+    deck.sought = Some(now);
+    Some(Action::Seek(within * len))
 }
 
 /// How fast the record on the deck plays to how it was cut: the speed set over its own,
@@ -290,6 +325,7 @@ fn place(deck: &mut Deck, r: Record) {
     }
     deck.down = false;
     deck.cue = None;
+    deck.sought = None;
     deck.rpm45 = r.seven;
     deck.record = Some(r);
 }
@@ -458,7 +494,7 @@ fn record(ui: &Ui, p: &egui::Painter, c: Pos2, (r_out, r_in, label): (f32, f32, 
     p.circle_filled(c + vec2(0.0, 1.5), r_out + 1.0, Color32::from_black_alpha(90));
     p.circle_filled(c, r_out, VINYL);
     // The grooves: fine, and not quite even, as cut.
-    let groove_out = r_out - 3.0;
+    let groove_out = r_out - RIM;
     let n = ((groove_out - r_in) / 1.3) as u32;
     for g in 0..n {
         let shade = 4 + (g.wrapping_mul(2_654_435_761) >> 29) as u8;
@@ -502,33 +538,42 @@ fn record(ui: &Ui, p: &egui::Painter, c: Pos2, (r_out, r_in, label): (f32, f32, 
 /// the music goes to where it was set down.
 fn tonearm(deck: &mut Deck, ui: &mut Ui, p: &egui::Painter, (c, big): (Pos2, f32), (r_out, r_in): (f32, f32), songs: &Songs, dt: f32) {
     let arm = Arm::new(c, big);
+    let first = r_out - RIM;
     let goal = match (deck.held, deck.down, &deck.record) {
         (Some(held), ..) => held,
-        (None, true, Some(_)) => arm.at(c, r_out - (r_out - r_in) * deck.cue.unwrap_or(songs.at)),
+        (None, true, Some(_)) => arm.at(c, first - (first - r_in) * deck.cue.unwrap_or(songs.at)),
         _ => arm.rest,
     };
-    let angle = deck.arm.map_or(goal, |a| a + (goal - a) * (1.0 - (-dt / 0.12).exp()));
+    // Eased where it goes on its own; in hand it's where the hand is, or it would be let go
+    // of somewhere else than where it's seen.
+    let angle = deck.arm.filter(|_| deck.held.is_none()).map_or(goal, |a| a + (goal - a) * (1.0 - (-dt / 0.12).exp()));
     if (angle - goal).abs() > 1e-3 {
         ui.ctx().request_repaint();
     }
     deck.arm = Some(angle);
-    // Where a stylus at `angle` is on the record, 0 its edge to 1 its run-out, if it's on it.
+    // Where a stylus at `angle` is on the record, 0 its first groove to 1 its run-out, if it's
+    // on it. At its edge, or just past it, that's its first groove: its start.
+    let on_record = deck.record.is_some();
     let across = |angle: f32| {
         let r = (arm.tip(angle) - c).length();
-        (deck.record.is_some() && r <= r_out + 6.0).then(|| ((r_out - r) / (r_out - r_in)).clamp(0.0, 1.0))
+        (on_record && r <= r_out + PAST_EDGE).then(|| if r >= first - LEAD_IN { 0.0 } else { ((first - r) / (first - r_in)).clamp(0.0, 1.0) })
     };
 
     let tip = arm.tip(angle);
     let head = ui.interact(Rect::from_center_size(tip, Vec2::splat(36.0)), ui.scope_id().with("tonearm"), Sense::drag()).on_hover_cursor(egui::CursorIcon::Grab);
-    if head.dragged() && let Some(at) = head.interact_pointer_pos() {
+    if (head.dragged() || head.drag_stopped()) && let Some(at) = head.interact_pointer_pos() {
         let inner = deck.record.as_ref().map_or(arm.rest, |_| arm.at(c, r_in));
-        deck.held = Some((at - arm.pivot).angle().clamp(arm.rest, inner.max(arm.rest)));
+        let pointer = (at - arm.pivot).angle();
+        if head.drag_started() {
+            deck.grip = angle - pointer;
+        }
+        deck.held = Some((pointer + deck.grip).clamp(arm.rest, inner.max(arm.rest)));
     }
     if head.drag_stopped() && let Some(held) = deck.held.take() {
         // Let go over the record: the stylus is on it there; elsewhere it goes back to its rest.
-        let on = across(held);
-        deck.down = on.is_some();
-        deck.cue = on.filter(|&f| f > 0.005);
+        deck.cue = across(held);
+        deck.down = deck.cue.is_some();
+        deck.sought = None;
     }
 
     arm_look(p, &arm, angle, big, deck.held.is_some() || !deck.down);
@@ -1046,6 +1091,78 @@ mod tests {
         }
         assert_eq!(place_of(&lens, 3, 0.0), 0.0);
     }
+
+    /// The head dragged from its rest and let go over the record is where it's let go, however
+    /// it was taken hold of; at the edge or just past it that's the record's start, wherever
+    /// the music was.
+    #[test]
+    fn the_stylus_can_be_set_down_at_the_edge() {
+        let plinth = Rect::from_min_size(pos2(20.0, 20.0), vec2(640.0, 500.0));
+        let (c, big) = (pos2(20.0 + 235.0, 20.0 + 227.5), 210.0);
+        let arm = Arm::new(c, big);
+        // Taken hold of off its middle.
+        let off = 0.03;
+        let at = |angle: f32| arm.pivot + Vec2::angled(angle + off) * arm.len;
+        for seven in [false, true] {
+            let r = Record { title: String::new(), subtitle: String::new(), thumbs: Vec::new(), target: Target::Album("a".into()), seven };
+            let (r_out, r_in, _) = r.radii(big);
+            let first = r_out - RIM;
+            let drop_at = |radius: f32| {
+                let ctx = egui::Context::default();
+                crate::theme::install_fonts(&ctx, "Inter", &[]);
+                let mut deck = Deck { record: Some(r.clone()), motor: true, ..Default::default() };
+                let songs = Songs { lengths: vec![200.0, 300.0], titles: vec!["One".into(), "Two".into()], at: 0.5 };
+                let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+                let (from, to) = (at(arm.rest), at(arm.at(c, radius)));
+                let frames = [vec![], vec![egui::Event::PointerMoved(from)], vec![button(from, true)], vec![egui::Event::PointerMoved(to)], vec![button(to, false)]];
+                for (i, events) in frames.into_iter().chain((0..60).map(|_| vec![])).enumerate() {
+                    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(700.0, 560.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
+                    ctx.run_ui(input, |ui| deck_ui(&mut deck, ui, plinth, &songs)).textures_delta.clear();
+                }
+                (deck.down, deck.cue, (arm.tip(deck.arm.unwrap()) - c).length())
+            };
+            for radius in [r_out + 8.0, r_out, first, first - 2.0] {
+                let (down, cue, rests) = drop_at(radius);
+                assert_eq!((down, cue), (true, Some(0.0)), "{radius}");
+                assert!((rests - first).abs() < 0.5, "{rests}");
+            }
+            let (down, cue, rests) = drop_at((first + r_in) / 2.0);
+            assert!(down && (cue.unwrap() - 0.5).abs() < 0.01 && (rests - (first + r_in) / 2.0).abs() < 0.5, "{cue:?} {rests}");
+            // Well off the record, it goes back to its rest.
+            assert!(!drop_at(r_out + 40.0).0);
+        }
+    }
+
+    /// Set down at the edge with the music further on, it goes back to the record's start,
+    /// and the arm waits there for it.
+    #[test]
+    fn the_music_goes_to_where_the_stylus_is_set_down() {
+        let lens = [100.0, 300.0];
+        let set_down = |f| Deck { cue: Some(f), ..Default::default() };
+
+        // From the second song: to the first, which starts at its start by itself.
+        let mut deck = set_down(0.0);
+        assert!(matches!(follow_cue(&mut deck, &lens, Some(1), Some((40.0, 300.0)), 0.0), Some(Action::QueueJump(0))));
+        assert!(follow_cue(&mut deck, &lens, Some(0), None, 0.1).is_none() && deck.cue == Some(0.0));
+        assert!(follow_cue(&mut deck, &lens, Some(0), Some((0.2, 100.0)), 0.5).is_none() && deck.cue.is_none());
+
+        // From further into the first: sought once, the arm staying till it's there.
+        let mut deck = set_down(0.0);
+        assert!(matches!(follow_cue(&mut deck, &lens, Some(0), Some((70.0, 100.0)), 0.0), Some(Action::Seek(0.0))));
+        assert!(follow_cue(&mut deck, &lens, Some(0), Some((70.5, 100.0)), 0.5).is_none() && deck.cue == Some(0.0));
+        assert!(follow_cue(&mut deck, &lens, Some(0), Some((0.1, 100.0)), 1.0).is_none() && deck.cue.is_none());
+
+        // At the run-out: the last song's end, which isn't gone back to once it's over.
+        let mut deck = set_down(1.0);
+        assert!(matches!(follow_cue(&mut deck, &lens, Some(1), Some((5.0, 300.0)), 0.0), Some(Action::Seek(300.0))));
+        assert!(follow_cue(&mut deck, &lens, Some(2), None, 0.5).is_none() && deck.cue.is_none());
+
+        // A seek that never gets there doesn't hold the arm for good.
+        let mut deck = set_down(0.5);
+        assert!(follow_cue(&mut deck, &lens, Some(1), Some((5.0, 300.0)), 0.0).is_some());
+        assert!(follow_cue(&mut deck, &lens, Some(1), Some((40.0, 300.0)), CUE_WAIT + 1.0).is_none() && deck.cue.is_none());
+    }
+
     /// A picture of the deck playing an LP and of two bins, to look at the drawing:
     /// `YTM_SHOT=<file.png> cargo test -- --ignored deck_png`
     #[test]
