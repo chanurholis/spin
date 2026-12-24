@@ -461,7 +461,8 @@ fn deck_ui(deck: &mut Deck, ui: &mut Ui, plinth: Rect, songs: &Songs) {
     match &deck.record {
         Some(r) => record(ui, &p, c, (r_out, r_in, label), r, deck.turn, &song_marks),
         None => {
-            p.text(c, Align2::CENTER_CENTER, crate::tr!("turntable-drop-here"), theme::regular(14.0), Color32::from_white_alpha(80));
+            // Clear of the spindle.
+            p.text(c + vec2(0.0, 12.0), Align2::CENTER_TOP, crate::tr!("turntable-drop-here"), theme::regular(14.0), Color32::from_white_alpha(80));
         }
     }
     // The spindle.
@@ -584,7 +585,7 @@ fn tonearm(deck: &mut Deck, ui: &mut Ui, p: &egui::Painter, (c, big): (Pos2, f32
     {
         let (i, _) = locate(&songs.lengths, f);
         if let Some(title) = songs.titles.get(i) {
-            let g = p.layout_no_wrap(format!("{}. {title}", i + 1), theme::semibold(12.0), Color32::WHITE);
+            let g = super::widgets::galley(ui, &format!("{}. {title}", i + 1), theme::semibold(12.0), Color32::WHITE, 240.0);
             let at = Rect::from_center_size(tip - vec2(0.0, 34.0), g.size() + vec2(16.0, 8.0));
             p.rect_filled(at, 6.0, Color32::from_black_alpha(200));
             p.galley(at.min + vec2(8.0, 4.0), g, Color32::WHITE);
@@ -801,14 +802,20 @@ pub(super) fn collection(app: &mut App, ui: &mut Ui) {
 /// albums each one's page has; on Bandcamp's, vinyl that sells most now under a few of
 /// its genre tags.
 fn rack(app: &mut App, deck: &mut Deck, ui: &mut Ui, now: f64, height: f32) {
-    ui.horizontal(|ui| {
+    // As tall as the box from the start, so the heading is level with it.
+    ui.allocate_ui_with_layout(vec2(ui.available_width(), 32.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.label(egui::RichText::new(crate::tr!("turntable-crate")).font(theme::semibold(18.0)).color(theme::text()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if deck.search.is_some() && super::widgets::icon_button(ui, theme::icon::X, 14.0, crate::tr!("turntable-search-clear"), false).clicked() {
                 deck.search = None;
                 deck.query.clear();
             }
-            let edit = ui.add(egui::TextEdit::singleline(&mut deck.query).hint_text(format!("{}  {}", theme::icon::SEARCH, crate::tr!("turntable-search"))).desired_width(ui.available_width().min(260.0)));
+            // The icon in its own font: in the text's, its code is another sign.
+            let mut hint = egui::text::LayoutJob::default();
+            let format = |font| egui::TextFormat { font_id: font, color: theme::text_faint(), valign: egui::Align::Center, ..Default::default() };
+            hint.append(&theme::icon::SEARCH.to_string(), 0.0, format(theme::icon_font(14.0)));
+            hint.append(crate::tr!("turntable-search"), 8.0, format(theme::regular(14.0)));
+            let edit = ui.add(egui::TextEdit::singleline(&mut deck.query).hint_text(hint).desired_width(ui.available_width().min(260.0)));
             let query = deck.query.trim();
             if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !query.is_empty() {
                 if !app.bandcamp {
@@ -887,6 +894,9 @@ fn bin(ui: &mut Ui, deck: &mut Deck, genre: &str, records: &[Record]) -> Option<
     /// Under the bin's front: the row's scroll bar.
     const FOOT: f32 = 12.0;
     const LIP: f32 = 24.0;
+    /// The divider's tab at its widest, and the room at each side of its name.
+    const TAB: f32 = 170.0;
+    const TAB_PAD: f32 = 11.0;
     let outer_h = HEAD + LP + FOOT;
     let (outer, _) = ui.allocate_exact_size(vec2(ui.available_width(), outer_h), Sense::hover());
     let p = ui.painter().clone();
@@ -894,8 +904,9 @@ fn bin(ui: &mut Ui, deck: &mut Deck, genre: &str, records: &[Record]) -> Option<
     p.rect_filled(Rect::from_min_max(pos2(outer.left(), floor - LP * 0.75), pos2(outer.right(), floor)), CornerRadius { nw: 8, ne: 8, sw: 0, se: 0 }, Color32::from_rgb(0x15, 0x15, 0x1a));
 
     // Laid out from the row's corner: the dividers, and each record's sleeve (LPs first).
-    let tab = p.layout_no_wrap(genre.to_owned(), theme::semibold(12.0), Color32::WHITE);
-    let tab_w = (tab.size().x + 22.0).clamp(64.0, 170.0);
+    // A long name (a search is as long as it was typed) is cut to its tab.
+    let tab = super::widgets::galley(ui, genre, theme::semibold(12.0), Color32::WHITE, TAB - 2.0 * TAB_PAD);
+    let tab_w = (tab.size().x + 2.0 * TAB_PAD).clamp(64.0, TAB);
     let small = p.layout_no_wrap("7″".to_owned(), theme::semibold(11.0), Color32::WHITE);
     let small_w = small.size().x + 16.0;
     let local_floor = outer_h - FOOT;
@@ -926,7 +937,7 @@ fn bin(ui: &mut Ui, deck: &mut Deck, genre: &str, records: &[Record]) -> Option<
         // The dividers: taller than the records they stand before, their tabs over them.
         let divider = Rect::from_min_max(row.min + vec2(0.0, local_floor - LP - 24.0), row.min + vec2(tab_w, local_floor));
         p.rect_filled(divider, CornerRadius { nw: 7, ne: 7, sw: 0, se: 0 }, RED);
-        p.galley(divider.min + vec2(11.0, 5.0), tab, Color32::WHITE);
+        super::widgets::galley_tipped(ui, divider.min + vec2(TAB_PAD, 5.0), tab, Color32::WHITE, genre);
         if let Some(d) = sevens_divider.map(|d| d.translate(to_row)) {
             p.rect_filled(d, CornerRadius { nw: 6, ne: 6, sw: 0, se: 0 }, Color32::from_rgb(0x3a, 0x3a, 0x44));
             p.galley(d.min + vec2(8.0, 4.0), small, Color32::WHITE);
@@ -1057,6 +1068,29 @@ mod tests {
         assert!(Deck::with_collection(Some("not json")).collection.is_empty());
     }
 
+    /// A bin's name stays inside its tab, however long a search is.
+    #[test]
+    fn a_long_search_stays_in_its_tab() {
+        let ctx = egui::Context::default();
+        crate::theme::install_fonts(&ctx, "Inter", &[]);
+        let record = Record { title: String::new(), subtitle: String::new(), thumbs: Vec::new(), target: Target::Album("a".into()), seven: false };
+        for name in ["Jazz", "“the complete columbia studio recordings”", "“אלבומים וסינגלים של כל האמנים שאני אוהב”"] {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(600.0, 300.0))), ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| _ = bin(ui, &mut Deck::default(), name, std::slice::from_ref(&record)));
+            out.textures_delta.clear();
+            let tab = out.shapes.iter().find_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.fill == RED && r.rect.height() > 100.0 => Some(r.rect),
+                _ => None,
+            });
+            let text = out.shapes.iter().find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.pos.x > 0.0 && t.galley.size().x > 20.0 => Some(Rect::from_min_size(t.pos, t.galley.size())),
+                _ => None,
+            });
+            let (tab, text) = (tab.expect("the tab"), text.expect("its name"));
+            assert!(tab.contains_rect(text), "{name}: {text:?} in {tab:?}");
+        }
+    }
+
     #[test]
     fn the_record_sounds_as_cut_at_its_own_speed() {
         let record = |seven| Record { title: String::new(), subtitle: String::new(), thumbs: Vec::new(), target: Target::Album("a".into()), seven };
@@ -1185,7 +1219,7 @@ mod tests {
                 ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(700.0, 20.0), pos2(1220.0, 580.0))), |ui| {
                     bin(ui, &mut deck, "Jazz", &jazz);
                     ui.add_space(10.0);
-                    bin(ui, &mut deck, "Pop", &singles);
+                    bin(ui, &mut deck, "“the complete columbia studio recordings”", &singles);
                 });
             });
             for (id, deltas) in &out.textures_delta.set {
