@@ -20,6 +20,8 @@ data class Frame(val width: Dp, val height: Dp) {
     val deckAside: Boolean get() = sidebar || short
     val gutter: Dp get() = if (sidebar) 28.dp else if (compact) 16.dp else 24.dp
     val card: Dp get() = if (compact) 148.dp else 168.dp
+    /** A record in the turntable's rack. */
+    val sleeve: Dp get() = if (sidebar) 116.dp else 92.dp
 }
 
 fun BoxWithConstraintsScope.frame() = Frame(maxWidth, maxHeight)

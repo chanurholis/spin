@@ -162,7 +162,8 @@ h3 { font-size: 20px; letter-spacing: -.01em; padding: 18px var(--gutter) 10px; 
   .tab { flex-direction: row; justify-content: flex-start; gap: 12px; font-size: 15px; padding: 0 12px; height: 46px; min-height: 46px; border-radius: 10px; }
   .android .tab span.i { padding: 0; } .android .tab[aria-current=page] span.i { background: none; color: inherit; }
   .tab[aria-current=page] { background: var(--raised); }
-  .tt { grid-template: "head head" auto "deck rack" minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr); }
+  .tt { grid-template: "head head" auto "deck rack" minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); }
+  .sleeve { width: 116px; }
   .deck { padding: 0 0 0 var(--gutter); } .rack { overflow: auto; scrollbar-width: none; }
   .rack h3:first-child { padding-top: 0; }
 }

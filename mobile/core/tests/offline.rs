@@ -25,13 +25,19 @@ fn close(a: f32, b: f32) -> bool {
 #[test]
 fn the_arm_reads_where_it_is_put() {
     // Width, height and layout of the deck in the mockup's phones and tablets.
-    for (w, h, upright) in [(361.0, 460.0, true), (328.0, 320.0, true), (420.0, 289.0, false), (560.0, 540.0, true), (520.0, 780.0, false)] {
+    for (w, h, upright) in [(361.0, 460.0, true), (328.0, 320.0, true), (420.0, 289.0, false), (560.0, 540.0, true), (527.0, 541.0, false), (329.0, 500.0, false), (640.0, 676.0, false), (520.0, 780.0, false)] {
         let l = deck_layout(w, h, upright);
         assert!(l.width <= w + 0.01 && l.height <= h + 0.01, "{l:?}");
         assert!(l.platter_x - l.platter_radius >= 0.0 && l.platter_y - l.platter_radius >= 0.0, "{l:?}");
         assert!(l.pivot_x + l.platter_radius * 0.15 <= l.width, "the arm's base is on the deck: {l:?}");
         let under = if upright { l.fader_y0 } else { l.keys_y - 22.0 };
         assert!(l.platter_y + l.platter_radius <= under, "the platter clears the controls: {l:?}");
+        if !upright {
+            let (over, below) = (l.platter_y - l.platter_radius, under - l.platter_y - l.platter_radius);
+            assert!(close(over, below) && below >= 13.9, "the platter is in the middle, off the keys: {l:?}");
+            assert!(l.platter_x + l.platter_radius <= l.fader_x0 - 26.0, "and off the fader: {l:?}");
+            assert!(l.height * 0.05 + 266.0 <= l.fader_x0 - 12.0, "the keys end before the fader: {l:?}");
+        }
         for seven in [false, true] {
             for place in [0.0, 0.25, 0.5, 1.0] {
                 let angle = arm_angle(l, seven, place);

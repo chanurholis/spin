@@ -16,8 +16,11 @@ const KEYS_UPRIGHT: f32 = 104.0;
 /// Half a key, which is 44 high for a finger.
 const HALF_KEY: f32 = 22.0;
 /// The room round the platter of a wide deck, above it and before the keys.
-const ROUND: f32 = 10.0;
-const ASPECT: f32 = 1.28;
+const ROUND: f32 = 14.0;
+/// A wide deck's width over its height: the first where height is short, the second where
+/// there's more of it, so that a tablet's deck and its platter fill their column.
+const WIDEST: f32 = 1.28;
+const TALLEST: f32 = 1.1;
 
 /// Where everything on the deck is. `x` and `y` count from the plinth's corner.
 #[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
@@ -45,16 +48,19 @@ pub struct DeckLayout {
 /// A deck for the room there is: upright in a column, wide beside the rack.
 #[uniffi::export]
 pub fn deck_layout(room_width: f32, room_height: f32, upright: bool) -> DeckLayout {
-    let (mut w, mut h) = if upright { (room_width, room_width * 0.8 + KEYS_UPRIGHT) } else { (room_width, room_width / ASPECT) };
+    let (mut w, mut h) = if upright { (room_width, room_width * 0.8 + KEYS_UPRIGHT) } else { (room_width, room_width / TALLEST) };
     if h > room_height {
         h = room_height;
-        if !upright {
-            w = h * ASPECT;
-        }
+    }
+    if !upright {
+        w = w.min(h * WIDEST);
     }
     let keys_y = if upright { h - 34.0 } else { h - (h * 0.05 + HALF_KEY) };
-    let r = if upright { (w * 0.36).min((h - KEYS_UPRIGHT) / 2.2) } else { (h * 0.42).min((keys_y - HALF_KEY - 2.0 * ROUND) / 2.0) }.max(1.0);
-    let (x, y) = if upright { (w / 2.0 - r * 0.32, r * 1.12) } else { (r * 1.12, r + ROUND) };
+    // What a wide deck has above its keys. The arm's weight, 2.7 radii from the left edge,
+    // stays on the deck.
+    let above = keys_y - HALF_KEY;
+    let r = if upright { (w * 0.36).min((h - KEYS_UPRIGHT) / 2.2) } else { (above / 2.0 - ROUND).min(w / 2.72) }.max(1.0);
+    let (x, y) = if upright { (w / 2.0 - r * 0.32, r * 1.12) } else { (r * 1.12, above / 2.0) };
     let (fader_x0, fader_y0, fader_x1, fader_y1) = if upright { (70.0, keys_y - 52.0, w - 20.0, keys_y - 52.0) } else { (w - h * 0.085, h * 0.48, w - h * 0.085, h * 0.92) };
     DeckLayout {
         width: w,
