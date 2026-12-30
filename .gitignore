@@ -31,7 +31,7 @@ GEMINI.md
 # The phone apps' build output (mobile/README.md): made on the machine that builds them.
 /mobile/core/target/
 /mobile/ios/Generated/
-/mobile/ios/Frameworks/
+/mobile/ios/Local.xcconfig
 /mobile/ios/*.xcodeproj/
 /mobile/ios/build/
 /mobile/android/.gradle/

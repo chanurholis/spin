@@ -1,0 +1,9 @@
+[bindings.kotlin]
+package_name = "uniffi.spin_core"
+# java.lang.ref.Cleaner is there from Android 14 only: this picks a way that works before it.
+android = true
+
+[bindings.swift]
+module_name = "SpinCore"
+ffi_module_name = "SpinCoreFFI"
+ffi_module_filename = "SpinCoreFFI"

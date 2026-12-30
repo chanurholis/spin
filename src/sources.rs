@@ -42,6 +42,9 @@ use url::Url;
 use crate::model::Track;
 use crate::transfer::{VARIANTS, norm};
 
+// The path is said for the phone apps' core (mobile/core), which takes this file in from
+// its own folder, where a plain `mod` would look for it beside this one.
+#[path = "sources/bandcamp.rs"]
 pub mod bandcamp;
 
 const VAULT: &str = "sources";

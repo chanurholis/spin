@@ -1,0 +1,79 @@
+[package]
+name = "spin-core"
+version = "0.4.3"
+edition = "2024"
+license = "GPL-3.0-only"
+repository = "https://github.com/chanurholis/spin"
+description = "Spin's YouTube Music, Bandcamp, lyrics and Listen together code, for the iOS and Android apps"
+publish = false
+
+# Its own workspace: the desktop app's build and lock file don't see it.
+[workspace]
+
+[lib]
+name = "spin_core"
+# iOS links the staticlib, Android loads the cdylib, the tests use the lib.
+crate-type = ["lib", "staticlib", "cdylib"]
+# The desktop's modules bring their own unit tests, which its `cargo test` runs. This
+# crate's tests are in tests/.
+test = false
+doctest = false
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+# Writes the Swift and Kotlin bindings (see ../README.md); not in the apps.
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+# The bridge: Swift and Kotlin bindings made from the Rust types.
+uniffi = "0.33"
+thiserror = "2"
+
+# What the desktop's modules use, at its versions.
+anyhow = "1.0.104"
+base64 = "0.22.1"
+crossbeam-channel = "0.5.17"
+# model.rs crops thumbnails with egui's Rect, which is emath's: all of egui it needs.
+egui = { package = "emath", version = "0.37" }
+flate2 = { version = "1.1.10", default-features = false, features = ["zlib-rs"] }
+fluent-templates = "0.15.1"
+futures-util = { version = "0.3.34", default-features = false, features = ["std", "sink"] }
+libc = "0.2"
+log = { version = "0.4.34", features = ["std"] }
+localzone = "0.3.1"
+realfft = "3.5"
+crc32fast = "1.5.2"
+rquickjs = "0.14.0"
+roxmltree = "0.21.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+sha1 = "0.10.7"
+sha2 = "0.10.9"
+sys-locale = "0.3.2"
+tokio = { version = "1.53.2", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "fs"] }
+unicode-normalization = "0.1.26"
+url = "2.5.8"
+uuid = { version = "1.27", features = ["v4"] }
+# rustls, not the desktop's native-tls: that would be OpenSSL on Android, built from source.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "gzip", "json", "http2"] }
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+
+# QuickJS's Rust bindings come ready-made for desktop systems only. For a phone they're made
+# while building, with the libclang that Xcode brings.
+[target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
+rquickjs = { version = "0.14.0", features = ["bindgen"] }
+
+[dev-dependencies]
+# Each test's own data folder.
+tempfile = "3"
+
+[profile.release]
+# The library is in every install and every update.
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"
