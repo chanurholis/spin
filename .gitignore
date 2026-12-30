@@ -12,3 +12,35 @@ server/node_modules/
 target-bisect/
 result
 /.wrangler/
+
+# Rules and settings of coding assistants: each person's own, not the project's.
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+[Rr][Uu][Ll][Ee][Ss].md
+.mcp.json
+.cursor/
+.cursorrules
+.windsurfrules
+.windsurf/
+.codex/
+.gemini/
+.github/copilot-instructions.md
+
+# The phone apps' build output (mobile/README.md): made on the machine that builds them.
+/mobile/core/target/
+/mobile/ios/Generated/
+/mobile/ios/Local.xcconfig
+/mobile/ios/*.xcodeproj/
+/mobile/ios/build/
+/mobile/android/.gradle/
+/mobile/android/.kotlin/
+/mobile/android/build/
+/mobile/android/app/build/
+/mobile/android/app/src/main/jniLibs/
+/mobile/android/app/src/main/java/uniffi/
+/mobile/android/local.properties
+/mobile/android/keystore.properties
+.DS_Store
+xcuserdata/

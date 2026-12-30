@@ -258,6 +258,10 @@ The app is at `target/release/ytm-rs.app`.
 
 Last.fm needs `YTM_LASTFM_API_KEY` and `YTM_LASTFM_API_SECRET` set at build time; without them it's off. Get a key at [last.fm/api](https://www.last.fm/api/account/create).
 
+### iOS and Android
+
+Native apps for phones and tablets are being written in [`mobile/`](mobile/README.md), over this app's own YouTube Music, Bandcamp, lyrics and Listen together code. There's no release of them yet.
+
 ### Listen together relay
 
 The relay in `server/` is a separate Cloudflare Worker, also in Rust ([workers-rs](https://github.com/cloudflare/workers-rs)). You don't need it to build or run the app, which connects to the hosted relay. To run it locally, start `npx wrangler dev --local` in `server/` and launch the app with `YTM_JAM_SERVER=ws://127.0.0.1:8787`.
