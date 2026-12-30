@@ -102,7 +102,7 @@ fun ListPageView(id: String, isAlbum: Boolean) {
             item { page.Show { } }
             return@LazyColumn
         }
-        item { Hero(list) { while (more()) Unit; page.value ?: list } }
+        item { Hero(list) { while (more()) { /* the next page */ }; page.value ?: list } }
         if (list.rows.isEmpty()) item { Notice(null, stringResource(R.string.empty)) }
         val songs = list.rows.map { it.track }
         itemsIndexed(list.rows) { i, row ->

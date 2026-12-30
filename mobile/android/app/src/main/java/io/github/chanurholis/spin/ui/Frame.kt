@@ -1,8 +1,10 @@
 package io.github.chanurholis.spin.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -24,6 +26,11 @@ data class Frame(val width: Dp, val height: Dp) {
     val sleeve: Dp get() = if (sidebar) 116.dp else 92.dp
 }
 
-fun BoxWithConstraintsScope.frame() = Frame(maxWidth, maxHeight)
+/**
+ * From the pixels and the density read here, not `maxWidth`: when only the density changes
+ * (the system's display size setting), the scope keeps the old one.
+ */
+@Composable
+fun BoxWithConstraintsScope.frame() = with(LocalDensity.current) { Frame(constraints.maxWidth.toDp(), constraints.maxHeight.toDp()) }
 
 val LocalFrame = staticCompositionLocalOf { Frame(393.dp, 852.dp) }

@@ -13,7 +13,10 @@ val signing = Properties().apply {
 
 android {
     namespace = "io.github.chanurholis.spin"
-    compileSdk = 37
+    // Coil and Compose ask for the minor version.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "io.github.chanurholis.spin"
@@ -58,6 +61,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    lint {
+        // Text only the phone has is English until it's translated, as on the desktop.
+        disable += "MissingTranslation"
+    }
 }
 
 // The core (mobile/core): its library for each kind of phone, and its Kotlin bindings.
@@ -65,20 +73,20 @@ android {
 // An IDE started from the Dock has no Cargo on its PATH.
 val cargoPath = System.getProperty("user.home") + "/.cargo/bin" + File.pathSeparator + System.getenv("PATH")
 
-val coreLibrary by tasks.registering(Exec::class) {
+val coreLibrary = tasks.register<Exec>("coreLibrary") {
     group = "build"
     description = "Builds the Rust core for each kind of phone."
     workingDir = rootDir.resolve("../core")
     environment("PATH", cargoPath)
     commandLine(
-        "/usr/bin/env", "cargo", "ndk", "--bindgen", "--platform", "26",
+        "/usr/bin/env", "cargo", "ndk", "--platform", "26",
         "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64",
         "-o", projectDir.resolve("src/main/jniLibs").path,
         "build", "--release", "--lib",
     )
 }
 
-val coreBindings by tasks.registering(Exec::class) {
+val coreBindings = tasks.register<Exec>("coreBindings") {
     group = "build"
     description = "Writes the Rust core's Kotlin bindings."
     environment("PATH", cargoPath)

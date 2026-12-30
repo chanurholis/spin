@@ -1,6 +1,6 @@
 # Spin untuk iOS dan Android: PRD dan rancangan
 
-Status: kode v1 untuk kedua aplikasi sudah ditulis. Kode Swift dan Kotlin **belum pernah dikompilasi atau dijalankan**; itu langkah pertama di MacBook Pro (bagian 9 dan 10).
+Status: kode v1 untuk kedua aplikasi sudah ditulis. Aplikasi Android sudah dikompilasi dan dicoba di emulator, belum di ponsel. Kode Swift **belum pernah dikompilasi**; itu langkah pertama di MacBook Pro (bagian 9 dan 10).
 
 ## 1. Latar dan tujuan
 
@@ -124,7 +124,7 @@ Tidak ada server baru dan tidak ada analitik. Cookie akun disimpan di Keychain (
 | 0 | Mockup responsif, PRD | Selesai |
 | 1 | `mobile/core`: API untuk ponsel di atas modul desktop, tes | Selesai, dites di Linux |
 | 2 | Generator teks dan ikon | Selesai |
-| 3 | Aplikasi Android | Kode selesai, belum dikompilasi |
+| 3 | Aplikasi Android | Kode selesai, build Debug dan Release berhasil |
 | 4 | Aplikasi iOS dan iPadOS | Kode selesai, belum dikompilasi |
 | 5 | Pemeriksaan statis dan panduan build | Selesai |
 | 6 | Build pertama, perbaikan kompilasi, tes di perangkat | Di MacBook Pro |
@@ -134,7 +134,9 @@ Tidak ada server baru dan tidak ada analitik. Cookie akun disimpan di Keychain (
 
 Sudah: `cargo clippy` dan tes core di Linux, termasuk tes yang benar-benar meminta halaman, mencari alamat audio dan mengunduh satu lagu; pembuatan binding Swift dan Kotlin; mockup di tujuh ukuran layar; sintaks Swift dan Kotlin lewat parser, serta kecocokan nama fungsi core, teks dan ikon yang dipakai.
 
-Belum: kompilasi core untuk iOS dan Android, kompilasi Swift dan Kotlin, dan semua perilaku di perangkat. Parser tidak memeriksa tipe, jadi perkirakan ada perbaikan kecil pada build pertama.
+Android: core untuk arm64, armv7 dan x86_64, build Debug dan Release, dan lint. Di emulator Android 12: Home, playlist, Bandcamp, turntable, pemutar dan ukuran tablet, dengan satu album Bandcamp yang benar-benar diputar.
+
+Belum: memutar dari YouTube di Android (alamat jaringan emulatornya diminta masuk akun dulu), masuk akun, unduhan, dan semua perilaku di ponsel sungguhan. Untuk iOS: kompilasi core dan Swift. Parser tidak memeriksa tipe, jadi perkirakan ada perbaikan kecil pada build pertama.
 
 ## 10. Kriteria terima untuk fase 6
 

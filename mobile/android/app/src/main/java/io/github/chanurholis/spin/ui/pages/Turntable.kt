@@ -75,9 +75,10 @@ fun TurntablePage() {
             Row(Modifier.weight(1f)) {
                 BoxWithConstraints(Modifier.weight(if (frame.short) 1.3f else 1.4f).fillMaxHeight().padding(start = if (frame.short) 12.dp else frame.gutter, top = if (frame.short) 8.dp else 0.dp)) {
                     // What's under the deck keeps its room.
+                    val wide = maxWidth
                     val high = if (frame.short) maxHeight - 4.dp else minOf(maxHeight - 76.dp, frame.height * 0.66f)
                     Column {
-                        Deck(maxWidth, high, upright = false)
+                        Deck(wide, high, upright = false)
                         if (!frame.short) OnDeck(Modifier.padding(top = 10.dp))
                     }
                 }

@@ -2,6 +2,8 @@
 package_name = "uniffi.spin_core"
 # java.lang.ref.Cleaner is there from Android 14 only: this picks a way that works before it.
 android = true
+# Reference.reachabilityFence is there from Android 9, and the app runs on 8.
+java_8_compatible = true
 
 [bindings.swift]
 module_name = "SpinCore"
