@@ -38,6 +38,14 @@ Put your team's ID in `Local.xcconfig`, which `setup.sh` makes and Git ignores. 
 
 Run `setup.sh` again after a change to the core's API, to `project.yml`, or to which Swift files there are. Change `project.yml`, not the project: it's written anew each time.
 
+### Without a Mac that runs Xcode 16.3
+
+`codemagic.yaml`, at the repository's root, builds the app on a Mac rented by the minute from [Codemagic](https://codemagic.io/), which has some free minutes each month. Add the repository there and start `iOS app, unsigned` by hand: nothing starts it by itself.
+
+The result is `Spin.ipa`, which has no signature. A tool such as [Sideloadly](https://sideloadly.io/) signs it with your Apple account and puts it on an iPhone over USB. With a free account it stops opening after seven days, and you install it again; what's in the app stays if you install over it. On the phone, turn on Settings › Privacy & Security › Developer Mode, and trust your account under General › VPN & Device Management.
+
+`check.sh` and `unsigned.sh` in `mobile/ios` are what it runs. They work on any Mac after `setup.sh`.
+
 ## Android
 
 Open `mobile/android` in Android Studio and run, or:
