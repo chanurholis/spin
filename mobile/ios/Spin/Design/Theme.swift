@@ -72,4 +72,6 @@ struct AppFrame: Equatable {
     var deckAside: Bool { sidebar || short }
     var gutter: CGFloat { sidebar ? 28 : compact ? 16 : 24 }
     var card: CGFloat { compact ? 148 : 168 }
+    /// A record in the turntable's rack.
+    var sleeve: CGFloat { sidebar ? 116 : 92 }
 }

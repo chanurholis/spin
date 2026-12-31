@@ -8,7 +8,7 @@ struct TurntablePage: View {
     var body: some View {
         GeometryReader { room in
             if layout.deckAside {
-                let share: CGFloat = layout.short ? 1.3 / 2.3 : 1.25 / 2.25
+                let share: CGFloat = layout.short ? 1.3 / 2.3 : 1.4 / 2.4
                 let left = room.size.width * share - (layout.short ? 12 : layout.gutter)
                 HStack(alignment: .top, spacing: 0) {
                     VStack(spacing: 10) {
@@ -166,7 +166,7 @@ private struct Bin: View {
                                             .background(.black.opacity(0.65), in: .rect(cornerRadius: 4))
                                             .padding(4)
                                     }
-                                    .frame(width: 92)
+                                    .frame(width: layout.sleeve)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(record.title), \(record.subtitle)")
@@ -176,7 +176,7 @@ private struct Bin: View {
                 }
                 .padding(.horizontal, layout.gutter)
             }
-            .frame(height: 92)
+            .frame(height: layout.sleeve)
         }
     }
 }

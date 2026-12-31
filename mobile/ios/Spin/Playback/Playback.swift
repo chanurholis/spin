@@ -1,4 +1,5 @@
 import AVFoundation
+import OSLog
 import SwiftUI
 
 enum Repeat: CaseIterable { case off, all, one }
@@ -19,6 +20,7 @@ struct QueueRow: Identifiable, Equatable {
 @Observable
 final class Playback {
     @ObservationIgnored private unowned let model: Model
+    @ObservationIgnored private let logger = Logger(subsystem: "io.github.chanurholis.spin", category: "player")
 
     private(set) var rows: [QueueRow] = []
     private(set) var index = -1
@@ -408,6 +410,7 @@ final class Playback {
                 let found = try await model.core.resolve(track: row.track, without: tried)
                 try Task.checkCancellation()
                 guard let new = playerItem(found) else { throw CoreError.Failed(reason: tr("not_playable")) }
+                logger.notice("found: \(found.codec, privacy: .public) from \(String(describing: found.origin), privacy: .public)")
                 stream = found
                 player.volume = volume(found)
                 take(new)
@@ -434,6 +437,7 @@ final class Playback {
 
     /// The song on can start: only now, as an item that isn't ready can't be moved in.
     private func onReady() {
+        logger.notice("ready")
         loading = false
         // In a session the host played on while this was looked for.
         if model.together.guest, playing { start += (ContinuousClock.now - askedAt) / .seconds(1) }
@@ -480,6 +484,7 @@ final class Playback {
     }
 
     private func onFailed() {
+        logger.warning("failed: \(String(describing: self.item?.error), privacy: .public)")
         // An address goes stale after some hours, a server refuses: another way in first.
         if let from = stream?.origin, !tried.contains(from), tried.count < 4 {
             let at = position

@@ -169,7 +169,7 @@ fun NowPlaying(panel: Panel) {
     if (track == null) return
     BackHandler { if (panel == Panel.Art) nav.player = null else nav.player = Panel.Art }
     WithPalette(PlayerPalette) {
-        BoxWithConstraints(
+        Box(
             Modifier
                 .fillMaxSize()
                 .background(tone)

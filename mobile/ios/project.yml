@@ -60,3 +60,28 @@ targets:
             CFBundleURLSchemes: [aeri, ytm-rs]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  # Goes through the app in a simulator (tour.sh).
+  Tour:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tour]
+    dependencies:
+      - target: Spin
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.chanurholis.spin.tour
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Spin
+schemes:
+  Spin:
+    build:
+      targets:
+        Spin: all
+  Tour:
+    build:
+      targets:
+        Spin: all
+        Tour: [test]
+    test:
+      config: Debug
+      targets: [Tour]

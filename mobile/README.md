@@ -3,7 +3,7 @@
 Two native apps over one Rust core. What they do and why is in [`docs/mobile/PRD.md`](../docs/mobile/PRD.md) (Indonesian); [`docs/mobile/mockup`](../docs/mobile/mockup/index.html) is the design to click through in a browser.
 
 > [!IMPORTANT]
-> Neither app has been compiled yet. The core is built and tested on Linux, but not yet for a phone; the Swift and Kotlin code was only parsed. Expect to fix some compiler errors on the first build.
+> Both apps build and were tried in an emulator or a simulator, not yet on a phone. On iOS no sound has been heard yet: the rented Mac it was tried on plays none, whatever the app.
 
 | Folder | |
 | --- | --- |
@@ -22,7 +22,7 @@ Install [Rust](https://rustup.rs/), then for iOS:
 
 and for Android:
 
-- [Android Studio](https://developer.android.com/studio) that supports the plugin version in `android/gradle/libs.versions.toml`, with the Android SDK Platform 37 and the newest NDK (Settings › Languages & Frameworks › Android SDK › SDK Tools)
+- [Android Studio](https://developer.android.com/studio) that supports the plugin version in `android/gradle/libs.versions.toml`, with the Android SDK Platform 37.1 and the newest NDK (Settings › Languages & Frameworks › Android SDK › SDK Tools)
 - [cargo-ndk](https://github.com/bbqsrc/cargo-ndk): `cargo install cargo-ndk`
 - `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`
 
@@ -37,6 +37,16 @@ open Spin.xcodeproj
 Put your team's ID in `Local.xcconfig`, which `setup.sh` makes and Git ignores. If somebody else has registered the bundle identifier, change it in `project.yml`. Then pick a phone or a simulator and run. Xcode builds the core first (`core.sh`), which takes some minutes the first time.
 
 Run `setup.sh` again after a change to the core's API, to `project.yml`, or to which Swift files there are. Change `project.yml`, not the project: it's written anew each time.
+
+### Without a Mac that runs Xcode 16.3
+
+`codemagic.yaml`, at the repository's root, builds the app on a Mac rented by the minute from [Codemagic](https://codemagic.io/), which has some free minutes each month. Add the repository there and start `iOS app, unsigned` by hand: nothing starts it by itself.
+
+The result is `Spin.ipa`, which has no signature. A tool such as [Sideloadly](https://sideloadly.io/) signs it with your Apple account and puts it on an iPhone over USB. With a free account it stops opening after seven days, and you install it again; what's in the app stays if you install over it. On the phone, turn on Settings › Privacy & Security › Developer Mode, and trust your account under General › VPN & Device Management.
+
+`iOS app, tried in simulators` goes through the app on a phone and a tablet and leaves a picture of each page.
+
+`check.sh`, `unsigned.sh` and `tour.sh` in `mobile/ios` are what they run. They work on any Mac after `setup.sh`.
 
 ## Android
 
