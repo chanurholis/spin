@@ -1,18 +1,46 @@
+import AVFoundation
 import XCTest
 
 /// Goes through the app as a listener would and keeps a picture of each page: `sh tour.sh`.
 /// It plays from Bandcamp, since YouTube asks a rented Mac's address to sign in.
 final class Tour: XCTestCase {
+    /// Whether this Mac plays anything at all: a rented one may have nothing to play sound
+    /// on, and then a song that doesn't move says nothing about the app.
     @MainActor
-    func testTour() {
+    private func canPlay() async throws -> Bool {
+        let rate = 44100.0
+        let tone = FileManager.default.temporaryDirectory.appending(path: "tone.wav")
+        try autoreleasepool {
+            let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
+            let sound = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(rate * 10))!
+            sound.frameLength = sound.frameCapacity
+            for i in 0..<Int(sound.frameLength) { sound.floatChannelData![0][i] = Float(0.1 * sin(2 * Double.pi * 440 * Double(i) / rate)) }
+            try AVAudioFile(forWriting: tone, settings: format.settings).write(from: sound)
+        }
+        let player = AVPlayer(url: tone)
+        player.play()
+        try await Task.sleep(for: .seconds(6))
+        let item = player.currentItem
+        let found = "tone: status \(item?.status.rawValue ?? -1), playing \(player.timeControlStatus.rawValue), waits \(player.reasonForWaitingToPlay?.rawValue ?? "-"), at \(player.currentTime().seconds), error \(String(describing: item?.error)), outputs \(AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portName))"
+        print(found)
+        let kept = XCTAttachment(string: found)
+        kept.name = "tone"
+        kept.lifetime = .keepAlways
+        add(kept)
+        return player.currentTime().seconds > 1
+    }
+
+    @MainActor
+    func testTour() async throws {
+        let sound = try await canPlay()
         let app = XCUIApplication()
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         if pad { XCUIDevice.shared.orientation = .landscapeLeft }
         app.launch()
 
         func shot(_ name: String, after seconds: TimeInterval = 2) {
-            _ = XCTWaiter.wait(for: [expectation(description: name)], timeout: seconds)
-            let kept = XCTAttachment(screenshot: app.screenshot())
+            Thread.sleep(forTimeInterval: seconds)
+            let kept = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             kept.name = (pad ? "pad-" : "phone-") + name
             kept.lifetime = .keepAlways
             add(kept)
@@ -52,7 +80,8 @@ final class Tour: XCTestCase {
         shot("9-player-later", after: 6)
         let after = place.exists ? place.value as? String : nil
         XCTAssertNotNil(after, "the player didn't open")
-        XCTAssertNotEqual(before, after, "the song doesn't move on")
         XCTAssertEqual(app.state, .runningForeground)
+        try XCTSkipUnless(sound, "this Mac plays no sound, so the song wasn't checked")
+        XCTAssertNotEqual(before, after, "the song doesn't move on")
     }
 }
