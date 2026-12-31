@@ -1,6 +1,6 @@
 # Spin untuk iOS dan Android: PRD dan rancangan
 
-Status: kode v1 untuk kedua aplikasi sudah ditulis. Aplikasi Android sudah dikompilasi dan dicoba di emulator, belum di ponsel. Kode Swift **belum pernah dikompilasi**; itu langkah berikutnya, di Mac atau di Codemagic (bagian 9 dan 10).
+Status: kode v1 untuk kedua aplikasi sudah ditulis. Kedua aplikasi sudah dikompilasi dan dicoba di emulator atau simulator, belum di ponsel sungguhan (bagian 9 dan 10).
 
 ## 1. Latar dan tujuan
 
@@ -125,9 +125,9 @@ Tidak ada server baru dan tidak ada analitik. Cookie akun disimpan di Keychain (
 | 1 | `mobile/core`: API untuk ponsel di atas modul desktop, tes | Selesai, dites di Linux |
 | 2 | Generator teks dan ikon | Selesai |
 | 3 | Aplikasi Android | Kode selesai, build Debug dan Release berhasil |
-| 4 | Aplikasi iOS dan iPadOS | Kode selesai, belum dikompilasi |
+| 4 | Aplikasi iOS dan iPadOS | Kode selesai, build Release berhasil di Codemagic |
 | 5 | Pemeriksaan statis dan panduan build | Selesai |
-| 6 | Build pertama iOS, perbaikan kompilasi, tes di perangkat | Di Mac dengan Xcode 16.3, atau di Codemagic (`codemagic.yaml`) |
+| 6 | Tes di ponsel dan tablet sungguhan | Belum |
 | 7 | Uji coba terbatas, lalu fitur "nanti" di bagian 3 | Setelah fase 6 |
 
 ## 9. Yang sudah dan belum diperiksa
@@ -136,7 +136,9 @@ Sudah: `cargo clippy` dan tes core di Linux, termasuk tes yang benar-benar memin
 
 Android: core untuk arm64, armv7 dan x86_64, build Debug dan Release, dan lint. Di emulator Android 12: Home, playlist, Bandcamp, turntable, pemutar dan ukuran tablet, dengan satu album Bandcamp yang benar-benar diputar.
 
-Belum: memutar dari YouTube di Android (alamat jaringan emulatornya diminta masuk akun dulu), masuk akun, unduhan, dan semua perilaku di ponsel sungguhan. Untuk iOS: core baru lolos `cargo check` untuk `aarch64-apple-ios`, belum ditautkan, dan Swift belum dikompilasi. Parser tidak memeriksa tipe, jadi perkirakan ada perbaikan kecil pada build pertama.
+iOS: build Release dengan Xcode 26.6 tanpa peringatan dari kode Swift. Di simulator iPhone 17 dan iPad Air (`mobile/ios/tour.sh`): Home, Search, Library, Bandcamp, album, turntable dan pemutar terbuka dengan data asli, dan alamat audio lagunya ditemukan.
+
+Belum: memutar dari YouTube di Android (alamat jaringan emulatornya diminta masuk akun dulu), masuk akun, unduhan, dan semua perilaku di ponsel sungguhan. Di iOS suara sama sekali belum terbukti keluar: Mac sewaan Codemagic tidak memutar apa pun, juga nada buatan tes sendiri di luar aplikasi.
 
 ## 10. Kriteria terima untuk fase 6
 

@@ -3,7 +3,7 @@
 Two native apps over one Rust core. What they do and why is in [`docs/mobile/PRD.md`](../docs/mobile/PRD.md) (Indonesian); [`docs/mobile/mockup`](../docs/mobile/mockup/index.html) is the design to click through in a browser.
 
 > [!IMPORTANT]
-> The Android app builds and was tried in an emulator, not yet on a phone. The iOS app has never been compiled: its Swift code was only parsed, so expect to fix some compiler errors on the first build.
+> Both apps build and were tried in an emulator or a simulator, not yet on a phone. On iOS no sound has been heard yet: the rented Mac it was tried on plays none, whatever the app.
 
 | Folder | |
 | --- | --- |
