@@ -44,7 +44,9 @@ Run `setup.sh` again after a change to the core's API, to `project.yml`, or to w
 
 The result is `Spin.ipa`, which has no signature. A tool such as [Sideloadly](https://sideloadly.io/) signs it with your Apple account and puts it on an iPhone over USB. With a free account it stops opening after seven days, and you install it again; what's in the app stays if you install over it. On the phone, turn on Settings › Privacy & Security › Developer Mode, and trust your account under General › VPN & Device Management.
 
-`check.sh` and `unsigned.sh` in `mobile/ios` are what it runs. They work on any Mac after `setup.sh`.
+`iOS app, tried in simulators` goes through the app on a phone and a tablet and leaves a picture of each page.
+
+`check.sh`, `unsigned.sh` and `tour.sh` in `mobile/ios` are what they run. They work on any Mac after `setup.sh`.
 
 ## Android
 

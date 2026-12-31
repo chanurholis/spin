@@ -1,32 +1,51 @@
 # Builds the iOS app on a rented Mac, for whoever has none that runs the Xcode it needs.
 # Nothing starts by itself: the free minutes are few. mobile/README.md says how to use it.
+# There's no cache: storing the core's took longer than building it again.
+definitions:
+  mac: &mac
+    xcode: 26.6
+    vars:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  tools: &tools
+    name: Get Rust and XcodeGen
+    script: |
+      set -eu
+      command -v "$HOME/.cargo/bin/rustup" || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+      brew install xcodegen
+  project: &project
+    name: Make the project
+    script: sh mobile/ios/setup.sh
+  # Lists every mistake within a minute, before the longer build of the core.
+  check: &check
+    name: Check the Swift code
+    script: sh mobile/ios/check.sh
 workflows:
   ios-unsigned:
     name: iOS app, unsigned
     instance_type: mac_mini_m2
     max_build_duration: 60
-    environment:
-      xcode: 26.6
-      vars:
-        HOMEBREW_NO_AUTO_UPDATE: "1"
-        HOMEBREW_NO_INSTALL_CLEANUP: "1"
-    cache:
-      cache_paths:
-        - $HOME/.cargo/registry
-        - $CM_BUILD_DIR/mobile/core/target
+    environment: *mac
     scripts:
-      - name: Get Rust and XcodeGen
-        script: |
-          set -eu
-          command -v "$HOME/.cargo/bin/rustup" || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          brew install xcodegen
-      - name: Make the project
-        script: sh mobile/ios/setup.sh
-      - name: Check the Swift code
-        # A minute's work that lists every mistake, before the longer build of the core.
-        script: sh mobile/ios/check.sh
+      - *tools
+      - *project
+      - *check
       - name: Build the app
         script: sh mobile/ios/unsigned.sh
     artifacts:
       - mobile/ios/build/Spin.ipa
+      - mobile/ios/build/*.log
+  ios-tour:
+    name: iOS app, tried in simulators
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment: *mac
+    scripts:
+      - *tools
+      - *project
+      - *check
+      - name: Go through the app
+        script: sh mobile/ios/tour.sh
+    artifacts:
+      - mobile/ios/build/tour/*
       - mobile/ios/build/*.log
